@@ -124,7 +124,8 @@ HTML说明书中的线框图部分只展示对确认页面结构有用的内容�
   - 如果Product Design没有说明，再根据页面复杂度判断使用平铺筛选或高级搜索框。
   - 平铺筛选：适合筛选项较少或需要高频操作的列表页；在筛选区组件说明中统一列出各独立组件名称（组件名来源见本节末“组件名来源规则”），筛选字段表格不再单独标注iDux组件名称，但需说明选项范围、默认值和匹配方式。
   - 高级搜索框：适合筛选项较多、不适合全部平铺展示的列表页；必须说明使用一个高级搜索组件（组件名来源见本节末“组件名来源规则”）承载整体筛选；内部字段不展开控件外观，筛选字段表格不再单独标注iDux组件名称，只需说明每个字段的筛选方式，例如单选、多选、模糊搜索、精确搜索、时间范围筛选。**线框图只绘制高级搜索组件本身及其在页面中的位置，筛选与搜索全部收敛在该组件内，禁止再单独绘制筛选区/查询区/过滤区行（平铺筛选项）**——IxProSearch 的筛选和搜索都集成在高级搜索组件里，重复绘制会让 Coding 阶段把平铺筛选与高级搜索各实现一遍；违反时 RULE-46 给出 `WIREFRAME_PROSEARCH_FILTER_DUPLICATE` 告警。表格工具栏相应只保留按钮类操作，不承载筛选字段。
-  - 当需求没有明确筛选条件时，优先根据表格字段语义自动补充查询区；不要因为需求未提到筛选条件就默认不设置筛选。自动补齐的筛选项控件类型按本节末“组件名来源规则”确定，本 Skill 不枚举组件映射规则；若字段不足以明确判断，至少补齐名称搜索、状态筛选和时间筛选。对于这类自动补齐的筛选项，需要在页面说明和页面级Coding指导里写明补齐的字段、控件类型和补齐依据，避免被误认为遗漏。若筛选项较多或需要组合管理，应在页面说明中直接使用“高级搜索框”整体描述，不要逐项展开内部筛选字段。
+  - 混合筛选（日期时间范围筛选组件 + 高级搜索组件并存）：日志、风险事件等页面常见"独立的日期时间范围筛选 + 高级搜索组件"形态，在页面或筛选区区块声明 `filterMode: "mixed"`，并在 `filterComponent` 写清两个组件并存（如 `日期时间范围筛选 + IxProSearch`）。该形态下两条口径叠加：**独立的日期时间范围筛选按独立筛选组件正常说明与绘制**（组件名来源、选项范围、默认值、匹配方式写入筛选说明与筛选字段表格，线框筛选区绘制该组件行，与高级搜索组件并列出现，先后顺序以已读取 Common Design 页面模板为准）；**高级搜索组件仍保留收敛口径**（内部每个筛选项只写筛选方式如单选/多选/模糊搜索/精确搜索，不展开控件外观与组件名，线框禁止把高级搜索内部筛选项再平铺一遍，违反仍触发 RULE-46）。混合模式下平铺筛选顺序校验 RULE-61 不适用（顺序真值以已读取 Common Design 页面模板为准）。
+  - 当需求没有明确筛选条件时，优先根据表格字段语义自动补充查询区；不要因为需求未提到筛选条件就默认不设置筛选。自动补齐的筛选项控件类型按本节末“组件名来源规则”确定，本 Skill 不枚举组件映射规则；若字段不足以明确判断，至少补齐名称搜索、状态筛选和时间筛选。对于这类自动补齐的筛选项，需要在页面说明和页面级Coding指导里写明补齐的字段、控件类型和补齐依据，避免被误认为遗漏。若筛选项较多或需要组合管理，应在页面说明中直接使用“高级搜索框”整体描述，不要逐项展开内部筛选字段；例外：日期时间范围筛选组件与高级搜索组件并存（filterMode=mixed）时，独立的日期时间范围筛选仍需按独立筛选组件说明，仅高级搜索组件内部字段保持收敛描述。
   - 组件名来源规则：匹配 Product Design 且其 Component 层（或 coverage 中 capability 为 `component` / `pattern` 的能力）已登记该业务封装组件时，组件名与用法以 Product Design 业务组件为准，并须在页面 `codingGuide.designReferences` 登记 `source=product-design` 与对应 `ability`（未登记以 RULE-43 `ABILITY_SOURCE_NOT_REGISTERED` 阻断）；Product Design 未登记该能力时，以已读取 Common Design 组件映射表（`common-design/references/05-components/idux-component-map.md`）为准；两者均未覆盖时，标注为 AI 补齐的语义级能力描述。Product Design 已登记的 Component Reference 优先于 Common Design 通用组件，严禁一律写死为 Common Design 通用组件。组件**形态（variant）**的来源分两层、各管一段：**命名/枚举真值**以已读取的 Common Design 组件映射（`common-design/references/05-components/idux-component-map.md`，按组件锚点精读）为准——当某组件登记了多种形态（如 IxTag 的多种标签样式、IxSelect 下拉面板的搜索/新增/树/分组、单选/多选的 radio/卡片）时，须在字段 `iduxComponentForm` 写明本页选用的形态，并以 `formCandidates` 登记该组件在 Common Design 中的形态候选；**选择依据真值**以 Common Design widget patterns（`common-design/references/03-patterns/03-widget-patterns/`，按“目录级索引 + 命中控件对应文件精读”读取，Product Design 侧 pattern 文档同等可用）为准，判定依据须锚点级登记到页面 `codingGuide.designReferences` 且在 `readLedger` 命中 `status=read`（RULE-54，warning 级）。缺组件映射依据或依据未精读命中、缺 widget pattern 选择依据或依据未精读命中，分别告警 `COMPONENT_FORM_SOURCE_UNREAD`、`COMPONENT_FORM_RULE_UNREAD`；单形态组件留空 `formCandidates` 即可、零负担。禁止凭直觉自造形态，禁止未读 widget patterns 判定依据就选定形态。
 - 表格字段：
 
@@ -136,7 +137,7 @@ HTML说明书中的线框图部分只展示对确认页面结构有用的内容�
 | <字段4> | 图标+文字 | <对应图标/徽标组件> | <图标表达含义、文字内容和悬浮说明> |
 
 - 行内操作：<说明操作项顺序和点击结果，如查看打开详情抽屉、编辑打开表单抽屉、删除弹出二次确认；同时说明成功/失败反馈、数据变化和状态联动>
-- 搜索与筛选说明：<先说明筛选方式来源；若Product Design已明确筛选方式，必须写明“沿用Product Design的筛选方式”；若为平铺筛选，在筛选区组件说明中统一列出各独立组件名称，筛选字段表格写清选项范围、默认值和匹配方式；若为高级搜索框，写清每个字段的筛选方式，例如单选、多选、模糊搜索、精确搜索或时间范围筛选；如果页面需要生成HTML说明书，左侧目录只用于锚点定位，不控制页面内容加载或隐藏，该要求属于HTML生成规范，不属于产品Coding实现规范>
+- 搜索与筛选说明：<先说明筛选方式来源；若Product Design已明确筛选方式，必须写明“沿用Product Design的筛选方式”；若为平铺筛选，在筛选区组件说明中统一列出各独立组件名称，筛选字段表格写清选项范围、默认值和匹配方式；若为高级搜索框，写清每个字段的筛选方式，例如单选、多选、模糊搜索、精确搜索或时间范围筛选；若为混合筛选（filterMode=mixed：日期时间范围筛选组件 + 高级搜索组件并存），独立的日期时间范围筛选按独立筛选组件写清组件名称、选项范围与默认值，高级搜索组件内部字段仍只写筛选方式；如果页面需要生成HTML说明书，左侧目录只用于锚点定位，不控制页面内容加载或隐藏，该要求属于HTML生成规范，不属于产品Coding实现规范>
 - 分页与排序：<说明是否分页、默认排序字段、可排序字段和排序后页面反馈>
 - 状态与边界说明：<说明空状态、搜索无结果、加载态、异常态、无权限态、长文本、0值、空字段等在该表格区如何展示>
 
@@ -228,7 +229,7 @@ HTML说明书标题必须是“XX需求设计说明书”。HTML采用“Markdow
 - 表单/筛选中带固定选项的下拉类字段，是否在选项单元格逐项完整列出全部选项、未使用“等/例如/…”只举例；页面是否以 `requirementOptionSets` 声明固定选项字段的完整选项集并被 RULE-48 校验（缺失阻断、截断指纹告警）；需求源枚举表含分组/层级列时是否保留该维度（声明 `dimension=group/hierarchy` 或 `sourceColumns` ≥2 列），选项单元格未被压成单层列表（压平以 OPTION_DIMENSION_LOST 告警），且承载该维度的控件形态已按 RULE-54 依 widget patterns 判定并登记依据。
 - 详情页是否已确认顶部概览卡片/对象摘要字段与下方详情描述列表不重复（概览卡片已展示字段不再进描述列表）；是否以 `detailSummaryFields` 声明概览字段、必要时用 `detailDedupExempt` 说明有意重复（RULE-49）。
 - 详情页是否已确认顶部概览卡片/对象摘要的**操作按钮**（编辑/重启/删除等对象级操作）未在底部按钮栏（`footerActions`）重复出现（概览卡片承载对象级操作、底部按钮栏只保留关闭/上一个/下一个/取消/确定）；必要时以 `detailActionDedupExempt` 说明有意重复（RULE-58）。
-- 按钮/可点击操作是否已改为表格（操作/触发方式/使用组件/文案或字段/Demo反馈/来源）？高影响操作（可配置+自动识别）是否写明确认文案（缺失阻断）；涉及二次确认或局部面板的操作是否写清组件与文案/字段；组件与文案来源是否优先取自 Product Design（其次 Common Design）的 pattern 并登记锚点、未由 AI 自拟（RULE-50）。
+- 按钮/可点击操作是否已改为表格（操作/触发方式/使用组件/文案或字段/Demo反馈/来源）？高影响操作（可配置+自动识别）是否写明确认文案（text 整句或 confirmMessage 结构，缺失阻断）；confirmMessage 主信息/辅助信息是否分写（primary 缺失阻断）；涉及二次确认或局部面板的操作是否写清组件与文案/字段；组件与文案来源是否优先取自 Product Design（其次 Common Design）的 pattern 并登记锚点、未由 AI 自拟（RULE-50）。
 - 线框图中表格关联按钮（批量操作、子功能入口等）是否统一绘制在表格区左上角工具栏，未出现在表格框下方或工具栏之外的区域（RULE-51）。
 - PRD 点名的每个入口挂载点是否已在 `requirementEntryPoints` 逐条声明；in-scope 入口是否落到宿主页面区块操作或 `operations` 并绘入宿主线框图；out-of-scope 宿主是否已在 `entryHosts` 登记（含 Tier1 精读、宿主线框图、开发项）；宿主为既有页面时是否已建立其既有形态视觉基线（RULE-52）。
 - 定位到既有页面（入口宿主、复用/相似页面）时是否登记了可核验的身份证据（逐级导航路径 + 路由/菜单标识 + 标题 + 命中代码实体 + 命中依据）；是否未以文件名/目录名作为定位依据；是否对形近候选逐条排除、是否与 PRD 声明路径对证末级语义（RULE-53）。
@@ -550,7 +551,7 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 | `regions[].position` 的相对顺序与 `wireframe.ascii` 中区域标签首次出现的行序不一致 | warning | WIREFRAME_REGION_ORDER_MISMATCH |
 | 页面级单例控件（导出/导入/刷新/查询/重置/确定/取消等，见校验器 `SINGULAR_CONTROLS`）在 `wireframe.ascii` 中同页重复绘制 | warning | WIREFRAME_DUPLICATE_CONTROL |
 | 同一内容区域（步骤条/Tab/工具栏/筛选区/分页，见校验器 `REGION_SINGLETON_KEYS`）在 `wireframe.ascii` 中被重复绘制 | warning | WIREFRAME_DUPLICATE_REGION |
-| 页面筛选声明为高级搜索（IxProSearch/高级搜索，见校验器 `PROSEARCH_MARKERS`）时，`wireframe.ascii` 仍单独绘制筛选区/查询区/过滤区行（平铺筛选项） | warning | WIREFRAME_PROSEARCH_FILTER_DUPLICATE |
+| 页面筛选声明为高级搜索（IxProSearch/高级搜索，见校验器 `PROSEARCH_MARKERS`）时，`wireframe.ascii` 仍单独绘制筛选区/查询区/过滤区行（平铺筛选项）；例外：页面或筛选区区块声明 `filterMode: "mixed"`（日期时间范围筛选组件 + 高级搜索组件并存）时，独立的日期时间范围筛选行合法放行，其余平铺行仍告警 | warning | WIREFRAME_PROSEARCH_FILTER_DUPLICATE |
 | `wireframe.ascii` 内容行右边界（右竖线）错位，疑似两列结构断裂 | warning | WIREFRAME_COLUMN_ALIGNMENT |
 
 **业务自定义底部按钮**：底部操作区允许出现模板 buttonOrder 之外的业务按钮（以业务为准），但必须通过 `templateContract.override` 声明覆盖来源；未声明即被 RULE-37 判为 `FOOTER_ASCII_CUSTOM_BUTTON` 阻断。
@@ -637,7 +638,8 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 | `name` | 操作名称（删除/禁用/移动…） | 必填 |
 | `trigger` | 触发方式/确认方式（直接生效、标准确认弹窗、弹窗+管理员密码、局部面板、打开弹窗/抽屉…） | 涉及确认/面板时必填 |
 | `component` | 使用组件（确认弹窗、面板、具体组件名） | 涉及二次确认/局部面板时必填 |
-| `text` | 文案（确认标题+正文，可多行） | 高影响操作必填 |
+| `text` | 文案（确认标题+正文，可多行，整句写法） | 高影响操作必填（与 confirmMessage 二选一） |
+| `confirmMessage` | 二次确认提示两段式结构：`primary`（主信息，触发动作的核心问句，**必填**）+ `secondary`（辅助信息，后果说明与操作提醒，选填）。结构对应 Common Design 提示组件的主辅信息展示契约，具体文案与结构真值以已读取的 CD 提示组件规范为准、本 Skill 不决定文案；HTML 渲染为「主信息：…／辅助信息：…」分行区分展示 | 高影响操作推荐（与 text 二选一） |
 | `fields` | 面板/弹窗内的字段或组件（数组或文本，如"选择框 + 之前/之后 下拉框"） | 面板/弹窗含表单时填 |
 | `feedback` | Demo 反馈/点击结果（删除后从列表移除、状态变为已禁用…） | 建议填写 |
 | `impact` | 影响级别（`high`/`normal`），缺省自动识别 | 可选 |
@@ -656,9 +658,10 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 
 | 场景 | 级别 | errorCode |
 |---|---|---|
-| 高影响操作缺少二次确认文案 | error | ACTION_CONFIRM_TEXT_MISSING |
+| 高影响操作缺少二次确认文案（text 整句与 confirmMessage.primary 均为空） | error | ACTION_CONFIRM_TEXT_MISSING |
+| 声明了 confirmMessage 结构但 primary（主信息）为空 | error | INVALID_CONFIRM_MESSAGE |
 | 操作涉及二次确认/局部面板但未写明使用组件 | warning | ACTION_COMPONENT_MISSING |
-| 声明了弹窗/面板组件但既无文案也未列字段 | warning | ACTION_CONTENT_MISSING |
+| 声明了弹窗/面板组件但既无文案也未列字段（text/fields/confirmMessage 均空） | warning | ACTION_CONTENT_MISSING |
 | 组件/文案来源缺失、标为 ai-fill、缺锚点或取值非法 | warning | ACTION_SOURCE_NOT_TRACED |
 | 操作行缺少操作名称 | warning | ACTION_NAME_MISSING |
 
@@ -668,11 +671,24 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 
 | 操作 | 触发方式 | 使用组件 | 文案或字段 | Demo反馈 | 来源 |
 |---|---|---|---|---|---|
-| 删除 | 标准确认弹窗 | IxModal.confirm | 确认删除吗？<br>删除后，数据不可恢复，请谨慎操作。 | 删除成功后从列表移除 | common-design#modal |
-| 禁用 | 标准确认弹窗 | IxModal.confirm | 确认禁用吗？<br>禁用后，相关业务可能受影响，请谨慎操作。 | 状态变为已禁用 | common-design#modal |
-| 业务下线 | 弹窗 + 管理员密码 | 确认弹窗 + 密码输入 | 确认下线吗？<br>下线后，业务访问可能受到影响，请谨慎操作。 | 状态变为已下线或下线中 | product-design#<锚点> |
-| 批量处置 | 标准确认弹窗 | IxModal.confirm | 确认执行批量处置吗？<br>将对选中的对象执行批量操作，请谨慎操作。 | 批量更新状态或提示部分成功 | common-design#modal |
-| 未保存离开 | 标准确认弹窗 | IxModal.confirm | 确认离开吗？<br>当前修改未保存，离开后不会生效，请谨慎操作。 | 保存、放弃、继续编辑 | common-design#modal |
+| 删除 | 标准确认弹窗 | IxModal.confirm | 主信息：确认删除已选的 PE 吗？<br>辅助信息：删除后，数据不可恢复，请谨慎操作。 | 删除成功后从列表移除 | common-design#modal |
+| 禁用 | 标准确认弹窗 | IxModal.confirm | 主信息：确认禁用吗？<br>辅助信息：禁用后，相关业务可能受影响，请谨慎操作。 | 状态变为已禁用 | common-design#modal |
+| 业务下线 | 弹窗 + 管理员密码 | 确认弹窗 + 密码输入 | 主信息：确认下线吗？<br>辅助信息：下线后，业务访问可能受到影响，请谨慎操作。 | 状态变为已下线或下线中 | product-design#<锚点> |
+| 批量处置 | 标准确认弹窗 | IxModal.confirm | 主信息：确认执行批量处置吗？<br>辅助信息：将对选中的对象执行批量操作，请谨慎操作。 | 批量更新状态或提示部分成功 | common-design#modal |
+| 未保存离开 | 标准确认弹窗 | IxModal.confirm | 主信息：确认离开吗？<br>辅助信息：当前修改未保存，离开后不会生效，请谨慎操作。 | 保存、放弃、继续编辑 | common-design#modal |
+
+对应 JSON 写法（推荐 confirmMessage 两段式，`content` 列由渲染器自动分行展示）：
+
+```json
+{
+  "name": "删除", "trigger": "标准确认弹窗", "component": "IxModal.confirm",
+  "confirmMessage": { "primary": "确认删除已选的 PE 吗？", "secondary": "删除后，数据不可恢复，请谨慎操作。" },
+  "feedback": "删除成功后从列表移除",
+  "source": "common-design", "sourceRef": "common-design/references/05-components/idux-component-map.md#modal"
+}
+```
+
+旧写法（text 整句）仍合法：`"text": "确认删除吗？\n删除后，数据不可恢复，请谨慎操作。"`——HTML 单元格按换行分行显示，但主/辅信息不分离；带二次确认提示的操作优先用 confirmMessage 结构。
 
 **示例 B：局部面板 + 二级弹窗（移动）**
 
@@ -830,7 +846,7 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 | 判定说明（formDecision）中已出现本组件前缀的编号 token（如 IxTag_Filled）但字段 `iduxComponentVariantId` 未填——编号已在判定链中产生却未落到字段 | warning | COMPONENT_VARIANT_MISSING |
 | `iduxComponentVariantId` 与判定说明中引用的编号不一致——编号与判定结论脱节，编码侧将引用错误变体 | warning | COMPONENT_VARIANT_MISMATCH |
 
-**展示**：`iduxComponentForm` 并入既有"iDux组件名称"列展示（形如 `IxTag（深色标签）`），不新增列；由生成器 `scripts/generate_demo_spec_html.py` 的 `normalize_component_rows` 拼接。Common Design 组件表登记了**样式变体编号**时，字段补填 `iduxComponentVariantId`（如 `IxTag_Filled`），展示自动升级为 `IxTag（深色标签 · IxTag_Filled）`——形态中文名在前保留可读性，编号在后供 Coding 直接引用；映射表未登记编号或单形态组件时留空，展示维持原样。生成器 stdout 输出 `variantCoverage`（declared/filled/missing/coverage），HTML 生成后必须查看该指标——coverage 非满且无"无编号登记"说明时，逐字段回查映射表补编号，**不得以校验器 0 error 作为组件映射完整的证明**。
+**展示**：`iduxComponentForm` 并入既有"iDux组件名称"列展示（形如 `IxTag（深色标签）`），不新增列；由生成器 `scripts/generate_demo_spec_html.py` 的 `normalize_component_rows` 拼接。Common Design / Product Design 组件映射表登记了**样式变体编号**时，字段补填 `iduxComponentVariantId`（如 `IxTag_Filled`），HTML 与 Markdown 在"iDux组件名称"列右侧以独立**"组件编号"列**展示（有编号的单独写在编号列，映射表未登记编号的不写、留空，展示为 `IxTag（深色标签）` + 编号列 `IxTag_Filled`）——形态中文名括号保留可读性，编号独立成列供 Coding 直接引用；编号信息一律取自 Common Design / Product Design 组件映射表登记内容，**本 Skill 禁止自行编造编号、只做好信息展示**，无编号留空即为映射表未登记的正确表达。生成器 stdout 输出 `variantCoverage`（declared/filled/missing/coverage），HTML 生成后必须查看该指标——coverage 非满且无"无编号登记"说明时，逐字段回查映射表补编号，**不得以校验器 0 error 作为组件映射完整的证明**。
 
 **示例**：
 
@@ -1127,7 +1143,7 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 
 **判定口径**（ascii 行内启发式，warning 级）：
 
-- 仅对页面筛选未声明为高级搜索（非 IxProSearch）的页面检查；复用业务组件容器页（RULE-59）跳过；
+- 仅对页面筛选未声明为高级搜索（非 IxProSearch）的页面检查；混合筛选（filterMode=mixed）与复用业务组件容器页（RULE-59）跳过；
 - 对含筛选语义的行（筛选/查询/过滤关键词或含搜索框痕迹的行）逐行检测：行内同时出现**搜索框痕迹**（关键字/搜索词/搜索框等 + 控件下划线）与**其他筛选控件痕迹**（时间范围/日期范围/范围控件、状态/类型/级别/请选择等选择类）且搜索框位置排在其前 → 告警；
 - 时间范围与选择框二者的相对顺序不强判（避免臆造误报）；仅出现单一控件或判不出的行静默跳过；
 - PRD 或 Product Design 明确指定其他顺序时，在页面声明 `filterOrderOverride`（一句话说明顺序来源）后豁免本检查。
@@ -1544,3 +1560,29 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 **判定链**（RULE-36 对每个 requirementFieldNames 字段依次判定）：落位字段数组字面命中 → 通过；excludedFields 排除 → 通过；mergedFields 有声明且 into 全部命中真实落位字段 → 通过；否则 REQUIRED_FIELD_MISSING（error）。into 未全部命中（拼错/指向被排除字段/为空）给 MERGED_FIELD_TARGET_MISSING（warning）且该字段仍按缺失阻断——防止声明一个不存在的目标骗过校验。双向包含启发（"联系人" in "联系人姓名"）对多数一拆多场景自然兜住，零交集拆分用 into 数组显式声明。
 
 **机制边界**：校验器不硬编码"哪些字段允许合并、合并成什么控件形态"——那是设计判断，真值在已读取的 Common Design 表单/组件规范（如级联选择器适用场景），mergedFields 机制只管"合并必须逐字段显式登记 + 去向真实存在"，任何字段名、任何业务领域通用，新合并场景无需改 Skill。字段合并时 `requirementOptionSets` 应改按 into 字段名（合并后形态）声明选项集；按源字段名声明的选项集因字段名零交集校验会静默跳过（不误伤也验不到），AI 侧须自觉换名。
+
+### 11.38 表格列属性承载（RULE-72）
+
+**目的与语义**：Product Design / Common Design 表格规范有时对列明确登记了展示顺序、默认显示/隐藏、固定到列首/列尾的要求（如"序号列默认隐藏，多选/序号/等级/名称默认固定到列首"）。设计说明书必须有承载处，否则这类规范真值在拆解时丢失、Coding 阶段只能自拟。当前 skill 之前无承载（tableFields 只有展示形式/组件/形态/编号），本节补齐：**列属性三键**。
+
+**契约**：`tableFields` 字段项新增三个可选键，**仅在已读取的 Common Design / Product Design 表格规范明确登记了对应要求时填写**（来源随 RULE-70 表格区域依据链保证，字段级不重复登记锚点）；本 Skill 不内置任何顺序/显隐/固定规则，规范未要求的列禁止编造、不写这些键，留空即正确：
+
+```json
+"tableFields": [
+  { "name": "多选", "display": "多选框", "iduxComponent": "IxCheckbox", "columnFixed": "left", "order": 1 },
+  { "name": "序号", "display": "序号", "iduxComponent": "IxText", "columnVisible": "hidden", "columnFixed": "left", "order": 2 },
+  { "name": "等级", "display": "标签", "iduxComponent": "IxTag", "columnFixed": "left", "order": 3 },
+  { "name": "名称", "display": "文本", "iduxComponent": "IxText" }
+]
+```
+
+- `order`（展示顺序，非负数字）：CD/PD 明确列顺序时登记；未要求的列不写，保持自然顺序；
+- `columnVisible`（默认显隐）：`"show" | "hidden"`——如序号列默认隐藏；
+- `columnFixed`（固定位置）：`"left" | "right"`——固定到列首/列尾。
+
+**展示**：生成器在表格字段表"组件编号"列右侧新增**"列属性"列**（HTML 与 Markdown 同步），三键聚合展示（形如 `顺序 1 · 固定列首`、`默认隐藏 · 固定列首`），未声明属性的列留空。线框 ascii 表头画默认态：`columnVisible: "hidden"` 的列不画进表头行（口径引导，不做一致性校验）。
+
+**校验（RULE-72，双 errorCode，warning）**：
+- `INVALID_COLUMN_ATTR`：`columnVisible` 非 show/hidden、`columnFixed` 非 left/right、`order` 非非负数字——登记了非法值等于没登记，提醒修正（防拼错静默失效）；
+- `COLUMN_ORDER_CONFLICT`：同区块多个字段声明相同 `order`——顺序冲突说明登记错误；
+- 不做"必须有 CD/PD 依据"的字段级校验（RULE-70 已保证表格规范锚点级精读，字段级再查属过度设计）。

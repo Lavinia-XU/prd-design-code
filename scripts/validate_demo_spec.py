@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Demo 设计说明书模板契约校验器。
 
 对 Demo JSON 执行 Common Design 模板契约校验，任何模板结构不完整、页面类型不匹配、
@@ -83,7 +82,7 @@ RULES = [
     {"ruleId": "RULE-47", "errorCode": "WIREFRAME_COLUMN_ALIGNMENT", "name": "线框图列对齐一致性（warning）：内容行右边界（右竖线）应在同一列，出现明显错位（两列结构断裂）时提示", "check": "check_wireframe_column_alignment", "source": "references/01-workflow/04-demo-output-spec.md 线框图绘制规范", "tests": "test_wireframe_column_alignment_warns, test_wireframe_full_layout_passes"},
     {"ruleId": "RULE-48", "errorCode": "REQUIRED_OPTION_MISSING / OPTION_FIELD_NOT_FOUND / OPTION_TRUNCATION_MARKER / OPTION_SET_INVALID / OPTION_SET_INCOMPLETE / OPTION_DIMENSION_LOST", "name": "下拉选项完整性与维度保留（条件式，页面声明 requirementOptionSets 时启用）：固定选项型下拉的完整选项必须逐项落入表单选项/规则(rules)或筛选选项范围(options)单元格，声明选项缺失阻断，声明字段不存在阻断；未声明选项集的选择类字段出现 等/例如/如：/… 截断指纹时告警；需求源枚举表含分组/层级列时（声明 dimension=group/hierarchy，或 sourceColumns 声明 >=2 列自动视为 group），选项单元格被压成单层列表、未保留该维度时告警（OPTION_DIMENSION_LOST），维度是否保留属本规则职责、承载该维度的控件形态由 RULE-54 依 widget patterns 判定", "check": "check_option_completeness", "source": "references/01-workflow/04-demo-output-spec.md 11.13 下拉选项完整性与维度保留（RULE-48）", "tests": "test_requirement_option_missing_fails, test_requirement_option_all_present_passes, test_option_set_field_not_found_fails, test_option_truncation_marker_warns, test_option_completeness_skips_without_declaration, test_option_dimension_lost_warns, test_option_dimension_kept_passes, test_option_dimension_inferred_from_columns_warns, test_option_dimension_flat_skips"},
     {"ruleId": "RULE-49", "errorCode": "DETAIL_FIELD_DUPLICATE / DETAIL_FIELD_DUPLICATED_IN_LIST", "name": "详情页字段去重（条件式，仅详情类页面）：概览卡片/对象摘要已展示字段在详情描述列表重复时告警（声明 detailSummaryFields 优先，未声明走 cardFields/摘要区块启发式；excludedFields/detailDedupExempt 豁免，历史/日志/记录类区块与表格字段不参与）；同一详情描述列表内字段重复阻断", "check": "check_detail_field_dedup", "source": "Common Design 详情概览卡片与描述列表字段去重规则 / references/01-workflow/04-demo-output-spec.md 11.14 详情页字段去重（RULE-49）", "tests": "test_detail_field_duplicate_warns, test_detail_summary_fields_declared_warns, test_detail_field_dedup_exempt_passes, test_detail_field_duplicated_in_list_fails, test_detail_field_dedup_skips_non_detail_page, test_detail_summary_card_section_duplicate_warns"},
-    {"ruleId": "RULE-50", "errorCode": "ACTION_CONFIRM_TEXT_MISSING / ACTION_COMPONENT_MISSING / ACTION_CONTENT_MISSING / ACTION_SOURCE_NOT_TRACED / ACTION_NAME_MISSING", "name": "按钮/可点击操作表（条件式）：高影响操作/二次确认/局部面板须写清触发方式、组件与文案或字段；高影响缺文案阻断，缺组件/内容/来源告警；组件与文案须可溯源设计来源（Product Design 优先于 Common Design，禁止 AI 自拟），高影响操作与豁免支持 actionRules 配置，旧字符串写法兼容", "check": "check_action_table", "source": "references/01-workflow/04-demo-output-spec.md 11.15 按钮/可点击操作表（RULE-50）", "tests": "test_action_high_impact_missing_text_fails, test_action_high_impact_complete_passes, test_action_source_ai_fill_warns, test_action_component_missing_warns, test_action_legacy_string_skipped, test_action_rules_configurable"},
+    {"ruleId": "RULE-50", "errorCode": "ACTION_CONFIRM_TEXT_MISSING / INVALID_CONFIRM_MESSAGE / ACTION_COMPONENT_MISSING / ACTION_CONTENT_MISSING / ACTION_SOURCE_NOT_TRACED / ACTION_NAME_MISSING", "name": "按钮/可点击操作表（条件式）：高影响操作/二次确认/局部面板须写清触发方式、组件与文案或字段；高影响缺文案阻断，缺组件/内容/来源告警；二次确认提示支持 confirmMessage 两段式结构（primary 主信息必填/secondary 辅助信息选填，对应 Common Design 提示组件展示契约，文案真值以已读取 CD 规范为准、本 Skill 不决定文案），声明 confirmMessage 但 primary 为空阻断（INVALID_CONFIRM_MESSAGE），confirmMessage.primary 与 text 整句任一有值即算高影响操作已写清文案；组件与文案须可溯源设计来源（Product Design 优先于 Common Design，禁止 AI 自拟），高影响操作与豁免支持 actionRules 配置，旧字符串写法兼容", "check": "check_action_table", "source": "references/01-workflow/04-demo-output-spec.md 11.15 按钮/可点击操作表（RULE-50）", "tests": "test_action_high_impact_missing_text_fails, test_action_high_impact_complete_passes, test_action_confirm_message_passes, test_action_confirm_message_primary_missing_fails, test_action_source_ai_fill_warns, test_action_component_missing_warns, test_action_legacy_string_skipped, test_action_rules_configurable"},
     {"ruleId": "RULE-51", "errorCode": "TABLE_BUTTON_MISPLACED / TABLE_ACTION_NOT_IN_TOOLBAR / WIREFRAME_COLUMN_SETTING_DRAWN", "name": "表格区按钮位置与组件自带功能（线框图，warning）：表格关联按钮（批量操作、子功能入口等）必须统一置于表格区左上角工具栏，出现在表格框下方或工具栏之外的区域时提示；列设置为表格组件自带功能，线框图不得绘制为独立按钮", "check": "check_table_button_placement", "source": "references/01-workflow/04-demo-output-spec.md 11.16 表格区按钮位置（RULE-51）", "tests": "test_table_button_below_table_warns, test_table_button_in_toolbar_passes, test_table_pagination_not_flagged, test_table_batch_action_outside_warns, test_table_button_check_skips_without_table, test_column_setting_drawn_warns, test_column_setting_absent_passes, test_column_setting_below_table_no_misplaced"},
     {"ruleId": "RULE-52", "errorCode": "ENTRY_POINT_INCOMPLETE / ENTRY_POINT_NOT_PLACED / ENTRY_HOST_UNREGISTERED / ENTRY_NOT_DRAWN", "name": "需求入口落位闭环（条件式，顶层声明 requirementEntryPoints 时启用）：PRD 点名的每个入口挂载点必须有落点——in-scope 宿主须在宿主页面 sections/actions 或 operations 中承载触发元素与打开容器并在宿主线框图中绘制入口（缺失阻断/告警）；out-of-scope 宿主须在 entryHosts 登记（含 Tier1 精读与对应开发项，缺失阻断），并写清宿主落位说明（entryHosts[].wireframe 一行文字：宿主内位置 + 触发元素 + 打开容器 + 编码要求；缺失或未含位置/触发元素告警——宿主仅加入口时不再要求绘制宿主完整线框图，落位信息写入 HTML 入口清单防止编码遗漏）；入口声明缺字段或 hostScope 非法阻断", "check": "check_requirement_entry_points", "source": "references/01-workflow/04-demo-output-spec.md 11.17 需求入口落位闭环（RULE-52）", "tests": "test_entry_point_in_scope_placed_passes, test_entry_point_not_placed_fails, test_entry_point_out_of_scope_unregistered_fails, test_entry_point_out_of_scope_registered_passes, test_entry_point_out_of_scope_missing_dev_item_fails, test_entry_point_out_of_scope_dangling_dev_item_fails, test_entry_point_not_drawn_warns, test_entry_point_incomplete_fails, test_entry_point_skips_without_declaration, test_entry_host_wireframe_placeholder_passes, test_entry_host_wireframe_vague_warns"},
     {"ruleId": "RULE-53", "errorCode": "HOST_IDENTITY_UNVERIFIED / HOST_IDENTITY_FILENAME_ONLY / HOST_IDENTITY_AMBIGUOUS / HOST_NAVPATH_MISMATCH", "name": "页面定位证据闭环（条件式，声明 requirementEntryPoints 或 pageIdentityRefs 时启用）：被定位的既有页面必须携带可核验身份证据（逐级导航路径 + 路由/菜单标识 + 标题 + 命中代码实体 + 命中依据），硬性禁止以文件名/目录名作为定位依据（matchedBy 含 filename/dir 即阻断）；out-of-scope 入口宿主缺失或薄弱证据阻断，in-scope 宿主仅在显式提供证据时校验；存在形近候选未记录排除告警；代码导航路径末级与 PRD 声明不符阻断（防张冠李戴，如 alert-list/告警链 误判为 alarm-list/告警列表）", "check": "check_page_identity", "source": "references/01-workflow/04-demo-output-spec.md 11.18 页面定位证据闭环（RULE-53）/ 01-output-templates.md 4.3", "tests": "test_page_identity_ref_valid_passes, test_page_identity_missing_evidence_fails, test_host_identity_filename_only_fails, test_host_identity_navpath_mismatch_fails, test_host_identity_ambiguous_warns, test_host_identity_degraded_mode_passes, test_entry_point_out_of_scope_missing_evidence_fails"},
@@ -104,6 +103,7 @@ RULES = [
     {"ruleId": "RULE-68", "errorCode": "FEATURE_CONTRACT_ENTRY_INVALID / FEATURE_TARGET_MISSING / FEATURE_PRESERVE_MISSING / FEATURE_ADJUSTMENT_UNREASONED / FEATURE_FORBIDDEN_PATTERN / FEATURE_BASIS_UNREAD / FEATURE_UI_BLUEPRINT_INVALID / FEATURE_UI_BLUEPRINT_ELEMENT_MISSING / FEATURE_UI_BLUEPRINT_NOT_IN_WIREFRAME / FEATURE_UI_BLUEPRINT_NOT_DRAWN", "name": "Feature 契约落位闭环（条件式，designContext.featureContract 声明时启用）：CD Feature 业务功能层文档声明功能契约（哪些结构必须保留/哪些可按业务调整/哪些禁止出现）时，设计命中该功能则 CD 是约束而非参考，契约条款必须落进设计并逐项对账——按 source 文档分组登记 { source(Feature文档路径#契约章节锚点), appliedTo:[{pageId, item, landingRef}], adjustments:[{item, from, to, reason}], forbidden:[{pattern}], reason }；条目 source 缺失或不含 # 锚点、appliedTo 非非空数组、appliedTo 项缺 pageId/item/landingRef、adjustments 项缺 item/from/to、forbidden 项缺 pattern、reason 缺失 FEATURE_CONTRACT_ENTRY_INVALID（error）；appliedTo 的 pageId 不存在 FEATURE_TARGET_MISSING（error）；landingRef 指向不存在页面/开发项、与 pageId 不一致或落点处检索不到 item 痕迹 FEATURE_PRESERVE_MISSING（error，必须保留的契约结构未落位）；adjustments 项缺 reason FEATURE_ADJUSTMENT_UNREASONED（error，可按业务调整的部分调整须留痕：CD 原结构->本设计调整->业务理由，无理由调整视为静默偏离）；forbidden 声明的禁止模式词元出现在任一页面文本 FEATURE_FORBIDDEN_PATTERN（error，禁止模式由 AI 从契约原文声明为数据，校验器只做文本检索，不硬编码任何 CD 词汇）；source 未精读 FEATURE_BASIS_UNREAD（warning）；uiBlueprint 界面蓝图对账维度：Feature 文档含分步线框图时必须逐界面登记 { screen, pageId, structuralElements:[结构元素...] }（禁止选择性登记，resolver 层全量登记义务），条目缺 screen/pageId/structuralElements 非空数组 FEATURE_UI_BLUEPRINT_INVALID（error）、落点页不存在复用 FEATURE_TARGET_MISSING、页面无 wireframe.ascii 且无 wireframeSharedWith 共用声明 FEATURE_UI_BLUEPRINT_NOT_DRAWN（warning）、结构元素在页面全文（ascii+variants+区块字段）检索不到 FEATURE_UI_BLUEPRINT_ELEMENT_MISSING（error）、未在 ascii 命中但在页面其他文本命中 FEATURE_UI_BLUEPRINT_NOT_IN_WIREFRAME（warning，疑似只是文字提及未画进线框）；三层检索口径：ascii 命中通过/文本命中告警/全无阻断；结构形态对错机器不判定（诚实边界），由 resolver 义务与确认点对照兜底；机制通用不绑定功能词，CD 新增 Feature 文档零改动，历史 JSON 不误伤", "check": "check_feature_contract", "source": "references/01-workflow/04-demo-output-spec.md 11.33 Feature 契约落位闭环（RULE-68）/ references/01-workflow/00-design-skill-resolver.md Feature 契约遵守义务 / references/01-workflow/03-demo-page-decomposition.md 功能契约对账", "tests": "test_feature_contract_passes, test_feature_contract_entry_invalid_fails, test_feature_contract_target_missing_fails, test_feature_contract_preserve_missing_fails, test_feature_contract_adjustment_unreasoned_fails, test_feature_contract_forbidden_pattern_fails, test_feature_contract_basis_unread_warns, test_feature_contract_absent_skips, test_feature_ui_blueprint_passes, test_feature_ui_blueprint_invalid_fails, test_feature_ui_blueprint_element_missing_fails, test_feature_ui_blueprint_not_in_wireframe_warns, test_feature_ui_blueprint_not_drawn_warns, test_feature_ui_blueprint_variants_ascii_hit"},
     {"ruleId": "RULE-70", "errorCode": "REGION_BASIS_UNDECLARED / REGION_BASIS_UNREAD", "name": "区域规范精读闭环 v2（双轨制，条件式，页面 sections 或 wireframe.regions 命中区域识别枚举时启用）：本 Skill 不预置、不维护任何规范文档路径，「读什么」的权威在实际加载的 Common Design / Product Design 目录。区块命中区域（表格/概览/树/表单/筛选/步骤条/详情/导航）后：designContext 与页面级 regionBasisDeclarations 均未声明该区域依据给 REGION_BASIS_UNDECLARED（warning）；声明了依据但 ref 未在 readLedger 锚点级精读命中给 REGION_BASIS_UNREAD（warning）；防「页面明显有表格却没读表格规范也照常输出」导致规范真值（操作列收纳、列配置、空态、信息层级等）整体缺失；复用业务组件容器页（RULE-59）、PD override 页、wireframeSharedFrom 从页面跳过；regionBasisExempt（页面级，含 reason）豁免", "check": "check_region_basis_reading", "source": "references/01-workflow/04-demo-output-spec.md 11.35 区域规范精读闭环（RULE-70）/ references/02-template-contracts/common-design-template-registry.json regionReadingContract", "tests": "test_region_basis_undeclared_warns, test_region_basis_unread_warns, test_region_basis_read_passes, test_region_basis_doc_level_read_not_enough, test_region_basis_page_level_decl_passes, test_region_basis_non_design_context_skips, test_region_basis_exempt_skips, test_region_basis_pd_source_decl_passes"},
     {"ruleId": "RULE-71", "errorCode": "ACTION_COLUMN_OVERFLOW", "name": "表格行内操作收纳检验（条件式，页面含表格区块时启用）：表格区块行内操作数量超过收纳阈值（默认 3，区块/页面 actionColumnLimit 可覆盖）且未声明收纳时给 ACTION_COLUMN_OVERFLOW（warning，提醒按已读取的 Common Design 表格规范将超出部分收纳进「更多」，本 Skill 不内置规范真值数值，阈值仅为通用提醒口径）；行内操作来源优先 rowActions 数组，其次 actions[].scope=row 的项，两者均未声明时以区块 actions 总数启发判定并提示区分 scope；区块 actionOverflow=true 或 description/interactionNotes/ascii 已含「更多」收纳痕迹豁免", "check": "check_action_column_overflow", "source": "references/01-workflow/04-demo-output-spec.md 11.36 表格行内操作收纳检验（RULE-71）/ references/01-workflow/01-output-templates.md 行内操作契约", "tests": "test_action_overflow_warns, test_action_overflow_within_limit_passes, test_action_overflow_declared_passes, test_action_overflow_more_mark_passes, test_action_overflow_row_scope_counts, test_action_overflow_limit_override, test_action_overflow_ambiguous_actions_hint"},
+    {"ruleId": "RULE-72", "errorCode": "INVALID_COLUMN_ATTR / COLUMN_ORDER_CONFLICT", "name": "表格列属性校验（tableFields 声明 order/columnVisible/columnFixed 时启用）：CD/PD 表格规范明确登记了列展示顺序、默认显示/隐藏、固定到列首/列尾要求时，字段补填 order（数字）/columnVisible（show|hidden）/columnFixed（left|right），HTML/Markdown 表格字段表以独立「列属性」列聚合展示，本 Skill 不内置规则、禁止编造，未要求的列不写；columnVisible 非 show/hidden、columnFixed 非 left/right 或 order 非非负数字给 INVALID_COLUMN_ATTR（warning，非法值等于没登记）；同区块多列声明相同 order 给 COLUMN_ORDER_CONFLICT（warning，顺序登记冲突）", "check": "check_table_column_attrs", "source": "references/01-workflow/04-demo-output-spec.md 11.38 表格列属性承载（RULE-72）/ references/01-workflow/01-output-templates.md 表格字段契约", "tests": "test_table_column_attrs_passes, test_table_column_attrs_invalid_warns, test_table_column_attrs_order_conflict_warns, test_table_column_attrs_absent_skips"},
     {"ruleId": "RULE-69", "errorCode": "OVERVIEW_STYLE_INVALID / OVERVIEW_STYLE_MISSING / OVERVIEW_CHART_STYLE_NOT_DRAWN / OVERVIEW_METRIC_COMPONENT_MISSING", "name": "概览区形态还原闭环（条件式，页面 templateId 命中注册表含 overviewVariants 的模板或 regions 含 overview 区域时启用）：概览表格页与概览左树表格页的概览区在 Common Design 中定义了多种形态（数字统计型/饼图/折线图/条形图等），概览区块必须声明 overviewStyle（形态值取注册表 overviewVariants.styles 的 id）与 overviewMetrics（指标数组 name/display/iduxComponent/description），线框图概览区按声明形态绘制可辨识痕迹（统计型=指标名+数字统计卡行，图表=图表占位框+形态标注）——声明非法形态值给 OVERVIEW_STYLE_INVALID（error，形态枚举以精读 CD 模板原文为准，禁止凭经验新增）；启用页面概览区块均未声明形态给 OVERVIEW_STYLE_MISSING（warning，形态信息缺失导致 AI Coding 只能自绘通用卡片）；声明图表形态但 ascii（含 variants）检索不到形态名痕迹给 OVERVIEW_CHART_STYLE_NOT_DRAWN（warning，疑似只写文字未画进线框）；overviewMetrics 项缺 name/iduxComponent/description 给 OVERVIEW_METRIC_COMPONENT_MISSING（warning）；复用业务组件容器页（RULE-59）、wireframeSharedWith 从页面（RULE-62）、PD override 页跳过；overviewStyleExempt（页面级，含 reason）豁免 MISSING", "check": "check_overview_style", "source": "references/01-workflow/04-demo-output-spec.md 11.34 概览区形态还原闭环（RULE-69）/ references/02-template-contracts/common-design-template-registry.json overviewVariants / references/01-workflow/01-output-templates.md 概览区块形态契约", "tests": "test_overview_style_stat_passes, test_overview_style_invalid_fails, test_overview_style_missing_warns, test_overview_style_chart_not_drawn_warns, test_overview_metric_component_missing_warns, test_overview_style_exempt_skips, test_overview_style_non_overview_page_skips, test_overview_style_region_trigger_enabled"},
 ]
 
@@ -1154,20 +1154,27 @@ class Validator:
             # 高级搜索与独立筛选区互斥（RULE-46 扩展）：筛选已收敛进 IxProSearch/高级搜索组件时，
             # 线框图不得再单独绘制筛选区/查询区/过滤区行（平铺筛选项），避免说明书重复表达导致 Coding 重复实现
             if self._page_prosearch_filter(page):
+                mixed = self._page_filter_mixed(page)
                 flat_rows = []
                 for line in lines:
                     text = line.strip()
                     if not text or any(m in text.lower() for m in PROSEARCH_MARKERS):
                         continue
-                    if any(k in text for k in FLAT_FILTER_LINE_KEYS):
-                        flat_rows.append(text)
+                    if not any(k in text for k in FLAT_FILTER_LINE_KEYS):
+                        continue
+                    # 混合筛选（日期时间范围筛选组件 + 高级搜索组件并存）：独立日期时间范围筛选行合法
+                    if mixed and (FLAT_FILTER_RANGE_PATTERN.search(text) or "日期时间范围" in text):
+                        continue
+                    flat_rows.append(text)
                 if flat_rows:
                     self.add_error(pid, "WIREFRAME_PROSEARCH_FILTER_DUPLICATE", "warning",
                                    f"{ppath}.wireframe.ascii",
                                    "筛选方式为高级搜索（IxProSearch）时，线框图又单独绘制了筛选区/查询区行",
-                                   "线框图只绘制高级搜索组件及其位置，筛选/搜索全部收敛在该组件内",
+                                   "线框图只绘制高级搜索组件及其位置，筛选/搜索全部收敛在该组件内" + (
+                                       "；混合筛选（filterMode=mixed）下仅允许独立的日期时间范围筛选行并存" if mixed else ""),
                                    f"出现独立筛选行 {len(flat_rows)} 处：{' / '.join(t[:30] for t in flat_rows[:3])}",
-                                   fix="删除线框图中单独绘制的筛选区/查询区行，筛选项与搜索框一并收敛进高级搜索组件（组件内部字段不展开绘制）")
+                                   fix="删除线框图中单独绘制的筛选区/查询区行，筛选项与搜索框一并收敛进高级搜索组件（组件内部字段不展开绘制）"
+                                       + ("；混合筛选时保留独立的日期时间范围筛选组件行，仅删除高级搜索内部筛选项的平铺行" if mixed else ""))
 
     def check_wireframe_flat_filter_order(self):
         """RULE-61 平铺筛选组件横向顺序（warning，仅限平铺筛选项、高级搜索页不适用）：
@@ -1178,7 +1185,7 @@ class Validator:
             pid = page.get("id", "")
             if page.get("filterOrderOverride"):
                 continue
-            if self._page_prosearch_filter(page) or self._page_reuse_business(page):
+            if self._page_prosearch_filter(page) or self._page_filter_mixed(page) or self._page_reuse_business(page):
                 continue
             if self._wireframe_shared_with(page):
                 continue
@@ -1562,6 +1569,18 @@ class Validator:
                 texts.append(str(section.get("description", "")))
         blob = " ".join(texts).lower()
         return any(m in blob for m in PROSEARCH_MARKERS)
+
+    @staticmethod
+    def _page_filter_mixed(page):
+        """日期时间范围筛选组件 + 高级搜索组件并存（filterMode/filterType 声明 mixed）：
+        日志、风险事件等页面的典型筛选形态。独立日期时间范围筛选按独立筛选组件说明与绘制，
+        高级搜索组件仍收敛内部筛选项不展开。"""
+        vals = [str(page.get("filterMode") or ""), str(page.get("filterType") or "")]
+        for section in page.get("sections") or []:
+            if isinstance(section, dict):
+                vals.append(str(section.get("filterMode") or ""))
+                vals.append(str(section.get("filterType") or ""))
+        return any("mixed" in v.lower() for v in vals)
 
     def check_section_wireframe_consistency(self):
         for page in self.data.get("pages", []):
@@ -2509,21 +2528,35 @@ class Validator:
         component = str(row.get("component") or row.get("iduxComponent") or row.get("componentName") or "").strip()
         text = str(row.get("text") or row.get("copy") or "").strip()
         fields = self._action_text(row.get("fields")).strip()
+        # confirmMessage：二次确认提示的两段式结构（主信息必填 / 辅助信息选填），
+        # 结构对应 Common Design 提示组件展示契约，文案真值以已读取 CD 规范为准
+        confirm_msg = row.get("confirmMessage")
+        confirm_primary = ""
+        confirm_secondary = ""
+        if isinstance(confirm_msg, dict):
+            confirm_primary = str(confirm_msg.get("primary") or "").strip()
+            confirm_secondary = str(confirm_msg.get("secondary") or "").strip()
+            if not confirm_primary:
+                self.add_error(pid, "INVALID_CONFIRM_MESSAGE", "error", f"{loc}.confirmMessage.primary",
+                               f"操作「{name}」声明了 confirmMessage 结构但主信息（primary）为空",
+                               "confirmMessage.primary 必填（触发动作的核心问句，如“确认删除已选的 PE 吗？”），secondary 选填（后果说明与操作提醒）",
+                               "primary 为空", source_ref=RULE50_SOURCE,
+                               fix="补写主信息 primary；辅助信息（后果/提醒）写入 secondary；文案优先取 Product Design、其次 Common Design，禁止 AI 自拟")
         high = self._is_high_impact_action(name, row, rules)
         need_confirm = high or bool(component) or bool(fields) or any(k in trigger for k in ACTION_CONFIRM_TRIGGER_KEYWORDS)
-        if high and not text:
+        if high and not text and not confirm_primary:
             self.add_error(pid, "ACTION_CONFIRM_TEXT_MISSING", "error", loc,
-                           f"高影响操作「{name}」缺少二次确认文案（标题+正文）",
-                           "高影响操作必须写明确认弹窗/面板文案，且文案优先取 Product Design、其次 Common Design，禁止 AI 自拟",
+                           f"高影响操作「{name}」缺少二次确认文案（主信息+辅助信息）",
+                           "高影响操作必须写明确认弹窗/面板文案（confirmMessage.primary，或 text 整句），且文案优先取 Product Design、其次 Common Design，禁止 AI 自拟",
                            "文案为空", source_ref=RULE50_SOURCE,
-                           fix="补充确认文案（如“确认删除吗？删除后，数据不可恢复，请谨慎操作。”）并标注来源")
+                           fix="用 confirmMessage 结构分写主信息（primary）与辅助信息（secondary，如“确认删除吗？”/“删除后，数据不可恢复，请谨慎操作。”），或在 text 写整句并标注来源")
         if need_confirm and not component:
             self.add_error(pid, "ACTION_COMPONENT_MISSING", "warning", loc,
                            f"操作「{name}」涉及二次确认或局部面板但未写明使用组件",
                            "写明组件名（标准确认弹窗/自定义弹窗/局部面板等），组件优先取 Product Design、其次 Common Design",
                            "组件为空", source_ref=RULE50_SOURCE,
                            fix="补充使用组件；组件来源优先 Product Design，未定义时回退 Common Design")
-        if component and not text and not fields:
+        if component and not text and not fields and not confirm_primary:
             self.add_error(pid, "ACTION_CONTENT_MISSING", "warning", loc,
                            f"操作「{name}」声明了弹窗/面板组件，但既无文案也未列字段",
                            "写明弹窗/面板的确认文案，或列出其中字段/组件（如“选择框 + 之前/之后 下拉框”）",
@@ -2560,6 +2593,58 @@ class Validator:
                            fix="补写 sourceRef 指向来源文档原文锚点（Product Design 优先于 Common Design）")
 
     # ---- 表格区按钮位置（RULE-51，线框图）----
+    def check_table_column_attrs(self):
+        """RULE-72 表格列属性校验（条件式，warning）：
+        tableFields 声明 order/columnVisible/columnFixed 时校验取值合法与 order 无冲突；
+        真值（顺序/显隐/固定）来自已读取的 CD/PD 表格规范，本 Skill 不内置、禁止编造。"""
+        for page, ppath in self.all_pages:
+            pid = str(page.get("id") or "-")
+            sections = self.page_sections(page) or []
+            for si, section in enumerate(sections):
+                if not isinstance(section, dict):
+                    continue
+                fields = section.get("tableFields") or section.get("columns") or []
+                if not isinstance(fields, list):
+                    continue
+                spath = f"{ppath}.sections[{si}]"
+                seen_orders = {}
+                for fi, field in enumerate(fields):
+                    if not isinstance(field, dict):
+                        continue
+                    fpath = f"{spath}.tableFields[{fi}]"
+                    fname = str(field.get("name") or f"[{fi}]")
+                    bad = []
+                    visible = field.get("columnVisible")
+                    if visible is not None and str(visible).strip().lower() not in ("show", "hidden"):
+                        bad.append(f"columnVisible={visible}（合法值 show/hidden）")
+                    fixed = field.get("columnFixed")
+                    if fixed is not None and str(fixed).strip().lower() not in ("left", "right"):
+                        bad.append(f"columnFixed={fixed}（合法值 left=列首/right=列尾）")
+                    order = field.get("order")
+                    if order is not None:
+                        try:
+                            ov = int(str(order).strip())
+                            if ov < 0:
+                                bad.append(f"order={order}（须为非负数字）")
+                        except (TypeError, ValueError):
+                            bad.append(f"order={order}（须为非负数字）")
+                    if bad:
+                        self.add_error(pid, "INVALID_COLUMN_ATTR", "warning", fpath + ".columnVisible",
+                                       f"表格字段「{fname}」的列属性登记了非法值",
+                                       "columnVisible 为 show/hidden；columnFixed 为 left/right；order 为非负数字（仅在已读取的 CD/PD 表格规范明确要求时填写，未要求的列不写）",
+                                       "；".join(bad),
+                                       fix="修正列属性取值；CD/PD 未明确要求的列删除该属性键，禁止编造顺序/显隐/固定要求")
+                    if order is not None and isinstance(order, (int, float)) or (isinstance(order, str) and str(order).strip().isdigit()):
+                        key = str(order).strip()
+                        seen_orders.setdefault(key, []).append(fname)
+                for ov, names in seen_orders.items():
+                    if len(names) > 1:
+                        self.add_error(pid, "COLUMN_ORDER_CONFLICT", "warning", spath + ".tableFields",
+                                       f"表格区块多个字段声明了相同的展示顺序 order={ov}",
+                                       "同一区块内各字段的 order 不得重复（顺序唯一才能确定列序）",
+                                       f"{'、'.join(names)} 均声明 order={ov}",
+                                       fix="核对已读取的 CD/PD 表格规范中的列顺序要求，为冲突字段修正 order 或删除未明确要求的 order")
+
     def check_table_button_placement(self):
         """RULE-51 表格区按钮位置（线框图，warning）：表格关联按钮（批量操作、子功能入口等）
         必须统一置于表格区左上角工具栏；绘制在表格框下方或表格工具栏之外的区域时提示。"""
@@ -6086,6 +6171,8 @@ class Validator:
         self.check_region_basis_reading()
         # ---- 表格行内操作收纳检验（RULE-71）：行内操作超阈值未收纳提醒 ----
         self.check_action_column_overflow()
+        # ---- 表格列属性校验（RULE-72）：order/columnVisible/columnFixed 取值合法与 order 冲突 ----
+        self.check_table_column_attrs()
         # ---- 线框图列对齐一致性（RULE-47）：右边界错位/两列结构断裂提示 ----
         self.check_wireframe_column_alignment()
         # ---- 页面平铺闭环（RULE-35）：children 禁止内嵌完整页面设计对象 ----

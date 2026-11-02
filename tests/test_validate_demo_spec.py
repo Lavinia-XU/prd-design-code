@@ -1180,6 +1180,32 @@ class TestValidateDemoSpec(unittest.TestCase):
         self.assertNotIn("WIREFRAME_PROSEARCH_FILTER_DUPLICATE",
                          [e.get("errorCode") for e in report.get("warnings", []) + report.get("errors", [])])
 
+    def test_prosearch_mixed_datetime_range_passes(self):
+        """混合筛选（filterMode=mixed：日期时间范围筛选组件 + 高级搜索组件并存，日志/风险事件页典型形态）：
+        独立日期时间范围筛选行合法，不出 RULE-46 告警。"""
+        page = self._prosearch_page(flat_row="日期时间范围筛选：[最近7天 ~ 今天]（IxDatePicker Range）")
+        page["filterMode"] = "mixed"
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0)
+        self.assertNotIn("WIREFRAME_PROSEARCH_FILTER_DUPLICATE",
+                         [e.get("errorCode") for e in report.get("warnings", []) + report.get("errors", [])])
+
+    def test_prosearch_mixed_other_flat_row_still_warns(self):
+        """混合筛选下，高级搜索内部筛选项的平铺行（状态下拉等）仍违规。"""
+        page = self._prosearch_page(flat_row="筛选区：状态 [全部] 级别 [全部]")
+        page["filterMode"] = "mixed"
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("WIREFRAME_PROSEARCH_FILTER_DUPLICATE", warning_codes(report))
+
+    def test_prosearch_mixed_section_level_declaration(self):
+        """混合筛选在筛选区区块级声明 filterMode=mixed 同样生效。"""
+        page = self._prosearch_page(flat_row="日期时间范围筛选：[最近7天 ~ 今天]")
+        page["sections"].append({"title": "筛选搜索区", "type": "筛选区", "description": "日期时间范围筛选与高级搜索组件并存",
+                                 "filterMode": "mixed", "filterComponent": "日期时间范围筛选 + IxProSearch"})
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertNotIn("WIREFRAME_PROSEARCH_FILTER_DUPLICATE",
+                         [e.get("errorCode") for e in report.get("warnings", []) + report.get("errors", [])])
+
     def test_prosearch_absent_skips(self):
         """未声明高级搜索、使用平铺筛选 -> 平铺筛选行合法，不出该码。"""
         page = base_page()
@@ -1528,6 +1554,43 @@ class TestValidateDemoSpec(unittest.TestCase):
         code, report = run_validator(make_spec([page]), strict=True)
         self.assertEqual(code, 1)
         self.assertIn("ACTION_CONFIRM_TEXT_MISSING", error_codes(report))
+
+    def test_action_confirm_message_passes(self):
+        """高影响操作用 confirmMessage 两段式结构（primary+secondary）-> 通过。"""
+        page = self._page_with_actions([
+            {"name": "删除", "trigger": "标准确认弹窗", "component": "IxModal.confirm",
+             "confirmMessage": {"primary": "确认删除已选的 PE 吗？", "secondary": "删除后，数据不可恢复，请谨慎操作。"},
+             "feedback": "删除成功后从列表移除",
+             "source": "common-design", "sourceRef": "common-design/references/05-components/idux-component-map.md#modal"}
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0)
+        self.assertNotIn("ACTION_CONFIRM_TEXT_MISSING", error_codes(report))
+        self.assertNotIn("INVALID_CONFIRM_MESSAGE", error_codes(report))
+
+    def test_action_confirm_message_primary_missing_fails(self):
+        """confirmMessage 声明但 primary 为空 -> INVALID_CONFIRM_MESSAGE 阻断。"""
+        page = self._page_with_actions([
+            {"name": "删除", "trigger": "标准确认弹窗", "component": "IxModal.confirm",
+             "confirmMessage": {"secondary": "删除后，数据不可恢复，请谨慎操作。"},
+             "source": "common-design", "sourceRef": "common-design/references/05-components/idux-component-map.md#modal"}
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("INVALID_CONFIRM_MESSAGE", error_codes(report))
+
+    def test_action_confirm_message_primary_satisfies_high_impact(self):
+        """confirmMessage.primary 有值时高影响操作不再要求 text 整句。"""
+        page = self._page_with_actions([
+            {"name": "禁用", "trigger": "标准确认弹窗", "component": "IxModal.confirm",
+             "confirmMessage": {"primary": "确认禁用该策略吗？"},
+             "feedback": "禁用后策略停止执行",
+             "source": "common-design", "sourceRef": "common-design/references/05-components/idux-component-map.md#modal"}
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0)
+        self.assertNotIn("ACTION_CONFIRM_TEXT_MISSING", error_codes(report))
+        self.assertNotIn("ACTION_CONTENT_MISSING", warning_codes(report))
 
     def test_action_high_impact_complete_passes(self):
         """高影响操作写全组件、文案与来源 -> 无 ACTION_ 问题。"""
@@ -4669,6 +4732,56 @@ class TestActionColumnOverflow(unittest.TestCase):
                              "actions": [{"name": f"点击{i}", "trigger": "直接生效", "feedback": "筛选"} for i in range(1, 6)]}]
         code, report = run_validator(make_spec([page]), strict=True)
         self.assertNotIn("ACTION_COLUMN_OVERFLOW", warning_codes(report))
+
+
+class TestTableColumnAttrs(unittest.TestCase):
+    """RULE-72 表格列属性校验：order/columnVisible/columnFixed 取值合法与 order 冲突。"""
+
+    def _page(self, fields):
+        page = base_page()
+        for s in page["sections"]:
+            if s.get("type") == "table":
+                s["tableFields"] = fields
+        return page
+
+    def test_table_column_attrs_passes(self):
+        """CD/PD 明确要求的列属性合法登记通过（序号默认隐藏、多选/序号/等级/名称固定列首）。"""
+        page = self._page([
+            {"name": "多选", "display": "多选框", "iduxComponent": "IxCheckbox", "columnFixed": "left", "order": 1},
+            {"name": "序号", "display": "序号", "iduxComponent": "IxText", "columnVisible": "hidden", "columnFixed": "left", "order": 2},
+            {"name": "等级", "display": "标签", "iduxComponent": "IxTag", "columnFixed": "left", "order": 3},
+            {"name": "名称", "display": "文本", "iduxComponent": "IxText"},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
+
+    def test_table_column_attrs_invalid_warns(self):
+        """非法取值（hidden 拼错/fixed 取 center/order 非数字）给 INVALID_COLUMN_ATTR。"""
+        page = self._page([
+            {"name": "序号", "display": "序号", "iduxComponent": "IxText", "columnVisible": "hide", "columnFixed": "center", "order": "第一"},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0)
+        msgs = [e for e in report["warnings"] if e.get("errorCode") == "INVALID_COLUMN_ATTR"]
+        self.assertTrue(any("hide" in e["actual"] for e in msgs))
+        self.assertTrue(any("center" in e["actual"] for e in msgs))
+        self.assertTrue(any("第一" in e["actual"] for e in msgs))
+
+    def test_table_column_attrs_order_conflict_warns(self):
+        """同区块两列声明相同 order 给 COLUMN_ORDER_CONFLICT。"""
+        page = self._page([
+            {"name": "多选", "display": "多选框", "iduxComponent": "IxCheckbox", "order": 2},
+            {"name": "序号", "display": "序号", "iduxComponent": "IxText", "order": 2},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0)
+        self.assertIn("COLUMN_ORDER_CONFLICT", [e.get("errorCode") for e in report["warnings"]])
+
+    def test_table_column_attrs_absent_skips(self):
+        """未声明列属性的表格页完全不受影响（回归）。"""
+        page = base_page()
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
 
 
 if __name__ == "__main__":

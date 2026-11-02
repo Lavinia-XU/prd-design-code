@@ -64,7 +64,8 @@ def table_html(rows, columns):
     thead = "<tr>" + "".join(f"<th>{esc(label)}</th>" for _, label in columns) + "</tr>"
     body = []
     for row in rows:
-        body.append("<tr>" + "".join(f"<td>{esc(row.get(key, ''))}</td>" for key, _ in columns) + "</tr>")
+        # 单元格内换行渲染为 <br>（如 confirmMessage 主信息/辅助信息分行、"字段："多行内容）
+        body.append("<tr>" + "".join(f"<td>{esc(row.get(key, '')).replace(chr(10), '<br>')}</td>" for key, _ in columns) + "</tr>")
     return f"<table><thead>{thead}</thead><tbody>{''.join(body)}</tbody></table>"
 
 
@@ -284,10 +285,26 @@ def normalize_component_rows(rows):
         variant_id = str(item.get("iduxComponentVariantId") or "").strip()
         if form:
             base = str(item.get("iduxComponent") or "").strip()
-            # 样式变体编号（Common Design 组件表登记，如 IxTag 深色标签 -> IxTag_Filled）：
-            # 有编号拼成 "形态名 · 编号"，无编号维持原样（兼容未登记编号的组件）。
-            form_disp = f"{form} · {variant_id}" if variant_id else form
-            item["iduxComponent"] = f"{base}（{form_disp}）" if base else form_disp
+            # 样式变体编号（Common Design / Product Design 组件映射表登记，如 IxTag 深色标签 -> IxTag_Filled）
+            # 不再括号拼接，由"组件编号"独立列展示（有编号写编号，无编号留空；本 Skill 只做信息展示，禁止编造）
+            item["iduxComponent"] = f"{base}（{form}）" if base else form
+        # 表格列属性聚合（RULE-72：CD/PD 表格规范明确要求的顺序/显隐/固定，仅声明时展示，未要求留空）
+        attrs = []
+        order_v = item.get("order")
+        if order_v is not None and str(order_v).strip():
+            attrs.append(f"顺序 {order_v}")
+        visible = str(item.get("columnVisible") or "").strip().lower()
+        if visible == "show":
+            attrs.append("默认显示")
+        elif visible == "hidden":
+            attrs.append("默认隐藏")
+        fixed = str(item.get("columnFixed") or "").strip().lower()
+        if fixed == "left":
+            attrs.append("固定列首")
+        elif fixed == "right":
+            attrs.append("固定列尾")
+        if attrs:
+            item["columnAttrs"] = " · ".join(attrs)
         normalized.append(item)
     return normalized
 
@@ -345,6 +362,19 @@ def normalize_action_rows(actions):
                 content = f"{text}\n字段：{fields}".strip() if text else f"字段：{fields}"
             if not content:
                 content = str(row.get("content") or row.get("rules") or "").strip()
+            # confirmMessage 两段式结构（RULE-50）：主信息/辅助信息分行区分展示，
+            # 对应 Common Design 提示组件的主辅信息展示契约
+            confirm_msg = row.get("confirmMessage")
+            if isinstance(confirm_msg, dict):
+                c_parts = []
+                primary = str(confirm_msg.get("primary") or "").strip()
+                secondary = str(confirm_msg.get("secondary") or "").strip()
+                if primary:
+                    c_parts.append(f"主信息：{primary}")
+                if secondary:
+                    c_parts.append(f"辅助信息：{secondary}")
+                if c_parts:
+                    content = "\n".join(c_parts)
             row["content"] = content
             row.setdefault("name", row.get("action") or row.get("label") or "")
             row.setdefault("trigger", row.get("confirmType") or row.get("mode") or "")
@@ -371,7 +401,7 @@ def markdown_restore_requirement(restore):
             parts.append(str(description))
         components = normalize_component_rows(restore.get("components") or restore.get("componentMapping") or [])
         if components:
-            parts.append(markdown_table(components, [("area", "页面骨架区域"), ("iduxComponent", "组件名称"), ("source", "组件来源"), ("usage", "还原要求")]))
+            parts.append(markdown_table(components, [("area", "页面骨架区域"), ("iduxComponent", "组件名称"), ("iduxComponentVariantId", "组件编号"), ("source", "组件来源"), ("usage", "还原要求")]))
         return "\n\n".join(parts)
     if isinstance(restore, list):
         return markdown_list(restore)
@@ -442,9 +472,9 @@ def markdown_page(page, inherited_nav=None):
         if block.get("filterFields"):
             lines.extend(["**筛选字段**", markdown_table(block.get("filterFields"), [("name", "字段名称"), ("component", "组件/筛选方式"), ("mode", "匹配方式"), ("options", "选项范围"), ("default", "默认值"), ("description", "说明")])])
         if block.get("tableFields") or block.get("columns"):
-            lines.extend(["**表格字段**", markdown_table(normalize_component_rows(block.get("tableFields") or block.get("columns")), [("name", "字段名称"), ("display", "展示形式"), ("iduxComponent", "组件名称"), ("description", "说明")])])
+            lines.extend(["**表格字段**", markdown_table(normalize_component_rows(block.get("tableFields") or block.get("columns")), [("name", "字段名称"), ("display", "展示形式"), ("iduxComponent", "组件名称"), ("iduxComponentVariantId", "组件编号"), ("columnAttrs", "列属性"), ("description", "说明")])])
         if block.get("formFields"):
-            lines.extend(["**表单字段**", markdown_table(normalize_component_rows(block.get("formFields")), [("name", "字段名称"), ("component", "组件类型"), ("iduxComponent", "iDux组件名称"), ("required", "必填"), ("default", "默认值"), ("rules", "选项/规则"), ("tips", "提示信息或联动关系")])])
+            lines.extend(["**表单字段**", markdown_table(normalize_component_rows(block.get("formFields")), [("name", "字段名称"), ("component", "组件类型"), ("iduxComponent", "iDux组件名称"), ("iduxComponentVariantId", "组件编号"), ("required", "必填"), ("default", "默认值"), ("rules", "选项/规则"), ("tips", "提示信息或联动关系")])])
     lines.extend(["", "### 底部操作", markdown_list(page.get("footerActions", []))])
     contract_md = markdown_template_contract(page)
     if contract_md:
@@ -590,7 +620,7 @@ def render_overview_block_detail(block):
         details.append(f'<p class="overview-style-line"><strong>概览形态：</strong>{esc(style_name)}（{esc(style)}）——形态枚举以已读取 Common Design 模板文档原文为准</p>')
     metrics = block.get("overviewMetrics") or []
     if isinstance(metrics, list) and metrics:
-        metric_columns = [("name", "指标名称"), ("display", "展示形式"), ("iduxComponent", "组件名称"), ("description", "说明")]
+        metric_columns = [("name", "指标名称"), ("display", "展示形式"), ("iduxComponent", "组件名称"), ("iduxComponentVariantId", "组件编号"), ("description", "说明")]
         details.append(optional_table_block("概览指标", metrics, metric_columns))
     return "".join(details)
 
@@ -598,8 +628,8 @@ def render_overview_block_detail(block):
 def render_block_detail(block):
     details = []
     block_type = str(block.get("type") or block.get("title") or "")
-    table_columns = [("name", "字段名称"), ("display", "展示形式"), ("iduxComponent", "组件名称"), ("description", "说明")]
-    form_columns = [("name", "字段名称"), ("component", "组件类型"), ("iduxComponent", "iDux组件名称"), ("required", "必填"), ("default", "默认值"), ("rules", "选项/规则"), ("tips", "提示信息或联动关系")]
+    table_columns = [("name", "字段名称"), ("display", "展示形式"), ("iduxComponent", "组件名称"), ("iduxComponentVariantId", "组件编号"), ("columnAttrs", "列属性"), ("description", "说明")]
+    form_columns = [("name", "字段名称"), ("component", "组件类型"), ("iduxComponent", "iDux组件名称"), ("iduxComponentVariantId", "组件编号"), ("required", "必填"), ("default", "默认值"), ("rules", "选项/规则"), ("tips", "提示信息或联动关系")]
 
     html_text = optional_list_block("工具栏/筛选搜索", block.get("toolbar", []))
     if html_text:
@@ -792,7 +822,7 @@ def render_restore_requirement(page):
             parts.append(f"<p>{esc(description)}</p>")
         components = normalize_component_rows(requirement.get("components") or requirement.get("componentMapping") or [])
         if components:
-            parts.append(table_html(components, [("area", "页面骨架区域"), ("iduxComponent", "组件名称"), ("source", "组件来源"), ("usage", "还原要求")]))
+            parts.append(table_html(components, [("area", "页面骨架区域"), ("iduxComponent", "组件名称"), ("iduxComponentVariantId", "组件编号"), ("source", "组件来源"), ("usage", "还原要求")]))
         return "".join(parts)
     if isinstance(requirement, list):
         return f"<h3>页面类型还原要求</h3>{list_html(requirement)}"
