@@ -1,6 +1,7 @@
 import argparse
 import html
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -177,7 +178,8 @@ def render_coding_summary(guide, mode="overview"):
         if notes:
             parts.append(f"<div><strong>页面级补充说明</strong>{list_html(notes)}</div>")
 
-        return f"<div class=\"stack\">{''.join(parts) if parts else '<p class=\"muted\">暂无页面级Coding指导</p>'}</div>"
+        coding_content = "".join(parts) if parts else '<p class="muted">暂无页面级Coding指导</p>'
+        return f'<div class="stack">{coding_content}</div>'
 
     items = guide.get("overviewItems") or []
     rows = []
@@ -202,7 +204,8 @@ def render_coding_summary(guide, mode="overview"):
     if notes:
         parts.append(f"<div><strong>全局编码约束</strong>{list_html(notes)}</div>")
 
-    return f"<div class=\"stack\">{''.join(parts) if parts else '<p class=\"muted\">暂无总结性AI Coding指导</p>'}</div>"
+    coding_content = "".join(parts) if parts else '<p class="muted">暂无总结性AI Coding指导</p>'
+    return f'<div class="stack">{coding_content}</div>'
 
 
 def markdown_table(rows, columns):
@@ -272,6 +275,31 @@ def markdown_coding_guide(guide, mode="overview"):
     return "\n\n".join(parts)
 
 
+# 表单"组件类型"列推导：交互形态大类（人工易读——iDux 组件名对非开发读者不直观）。
+# 属控件交互常识分类，非 Common Design 规范内容；显式 component 值优先，未收录英文组件留空（宁缺勿编）。
+COMPONENT_TYPE_MAP = {
+    "IxInput": "输入框",
+    "IxTextArea": "文本域",
+    "IxSelect": "下拉",
+    "IxRadio": "单选框",
+    "IxRadioGroup": "单选框",
+    "IxCheckbox": "复选框",
+    "IxCheckboxGroup": "复选框",
+    "IxSwitch": "开关",
+    "IxDatePicker": "日期选择器",
+    "IxTimePicker": "时间选择器",
+    "IxInputNumber": "数字输入框",
+    "IxCascader": "级联选择",
+    "IxTreeSelect": "树选择",
+    "IxUpload": "上传",
+    "IxRate": "评分",
+    "IxSlider": "滑块",
+    "IxColorPicker": "颜色选择器",
+    "IxTransfer": "穿梭框",
+    "IxAutoComplete": "自动补全输入框",
+}
+
+
 def normalize_component_rows(rows):
     normalized = []
     for row in rows or []:
@@ -281,6 +309,17 @@ def normalize_component_rows(rows):
         item = dict(row)
         if not item.get("iduxComponent"):
             item["iduxComponent"] = item.get("componentName") or item.get("idux") or item.get("idux_component") or ""
+        # 表单"组件类型"列（交互形态大类）：显式 component 优先；为空时按 iDux 组件基础名推导
+        # （IxInput->输入框）；未收录组件（如 PD 业务封装中文名"人员选择器"）以组件名展示，英文未收录留空
+        comp_type = str(item.get("component") or "").strip()
+        if not comp_type:
+            comp_raw = str(item.get("iduxComponent") or "").strip()
+            comp_base = re.split(r"[\s（(]", comp_raw)[0] if comp_raw else ""
+            comp_type = COMPONENT_TYPE_MAP.get(comp_base, "")
+            if not comp_type and re.search(r"[\u4e00-\u9fff]", comp_base):
+                comp_type = comp_base
+        if comp_type:
+            item["component"] = comp_type
         form = str(item.get("iduxComponentForm") or "").strip()
         variant_id = str(item.get("iduxComponentVariantId") or "").strip()
         if form:

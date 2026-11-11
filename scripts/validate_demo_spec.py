@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """Demo 设计说明书模板契约校验器。
 
 对 Demo JSON 执行 Common Design 模板契约校验，任何模板结构不完整、页面类型不匹配、
@@ -64,7 +65,7 @@ RULES = [
     {"ruleId": "RULE-29", "errorCode": "OPERATION_*", "name": "操作目标闭环：open-container 目标存在、容器类型正确、高影响操作二次确认", "check": "check_operation_closure", "source": "references/01-workflow/04-demo-output-spec.md 设计闭环", "tests": "test_operation_target_missing_fails, test_operation_confirm_missing_fails"},
     {"ruleId": "RULE-30", "errorCode": "TABS_*", "name": "Tab 变体闭环：多内容 Tab 页面强制完整变体、公共外壳与内容区、sections 绑定 tabId", "check": "check_tab_variants", "source": "references/01-workflow/04-demo-output-spec.md 设计闭环", "tests": "test_tabs_missing_variants_fails, test_tabs_variant_count_mismatch_fails, test_tabs_orphan_variant_fails, test_tabs_variant_no_shell_fails, test_tabs_variant_no_content_fails"},
     {"ruleId": "RULE-31", "errorCode": "CODING_CLOSURE_*", "name": "页面级 Coding 闭环：pageContext 一致、每页至少一个开发项、无孤立开发项", "check": "check_coding_closure", "source": "references/01-workflow/04-demo-output-spec.md 设计闭环", "tests": "test_coding_page_context_mismatch_fails, test_coding_no_items_fails"},
-    {"ruleId": "RULE-32", "errorCode": "WIREFRAME_ASCII_TOO_SHORT / WIREFRAME_ASCII_NOT_DRAWN", "name": "线框图绘制质量：ascii 必须按模板绘制，禁止只有几个字或一句话", "check": "check_wireframe_drawing_quality", "source": "references/01-workflow/04-demo-output-spec.md 设计闭环", "tests": "test_wireframe_ascii_too_short_fails, test_wireframe_ascii_not_drawn_fails"},
+    {"ruleId": "RULE-32", "errorCode": "WIREFRAME_ASCII_TOO_SHORT / WIREFRAME_ASCII_NOT_DRAWN / WIREFRAME_TEMPLATE_REGION_MISSING", "name": "线框图绘制质量：ascii 必须按模板绘制，禁止只有几个字或一句话（过短/少于 2 个必需区域痕迹为 error）；模板必需区域逐区域对账——requiredRegions 中除纯外壳区域（drawer-shell 等）外每个内容性区域在 ascii 中应有绘制痕迹（区域名出现在带框线行，行级判定同 RULE-33），缺失给 WIREFRAME_TEMPLATE_REGION_MISSING（warning，堵住「画了 2 个区域就放行」导致的详情概览卡片 object-summary 等低频区域漏画/画偏；绘制蓝本为已精读的 Common Design 模板原文线框，禁止自由发挥模板外布局）", "check": "check_wireframe_drawing_quality", "source": "references/01-workflow/04-demo-output-spec.md 11.6 线框图绘制质量闭环", "tests": "test_wireframe_ascii_too_short_fails, test_wireframe_ascii_not_drawn_fails, test_wireframe_template_region_missing_warns, test_wireframe_template_regions_all_drawn_passes, test_wireframe_template_region_shell_skipped"},
     {"ruleId": "RULE-33", "errorCode": "WIREFRAME_REGION_NOT_DRAWN", "name": "线框图双向一致性：regions 声明的内容性区块必须在 ascii 中有绘制痕迹", "check": "check_wireframe_region_drawn", "source": "references/01-workflow/04-demo-output-spec.md 设计闭环", "tests": "test_wireframe_ascii_region_not_drawn_warns"},
     {"ruleId": "RULE-34", "errorCode": "WIREFRAME_ASCII_LABEL_LIST", "name": "线框图布局完整性：ascii 禁止区域标签罗列，必须绘制为完整页面布局字符画", "check": "check_wireframe_label_list", "source": "references/01-workflow/04-demo-output-spec.md 设计闭环", "tests": "test_wireframe_label_list_fails, test_wireframe_full_layout_passes"},
     {"ruleId": "RULE-35", "errorCode": "CHILD_PAGE_NOT_FLATTENED", "name": "页面平铺闭环：children 只允许子容器 ID 引用，禁止内嵌完整页面设计对象；子容器必须作为 pages 数组独立元素", "check": "check_child_page_flattened", "source": "references/01-workflow/04-demo-output-spec.md 设计闭环", "tests": "test_child_page_not_flattened_fails, test_child_string_ref_passes"},
@@ -99,11 +100,12 @@ RULES = [
     {"ruleId": "RULE-64", "errorCode": "TEMPLATE_SYNC_ENTRY_INVALID / TEMPLATE_SYNC_TARGET_MISSING / TEMPLATE_SYNC_BASIS_UNREAD", "name": "模板契约差异同步闭环（条件式，designContext.templateSync 非空 list 时启用）：注册表快照与已读取的 Common Design 页面模板定义不一致时，以 Common Design 为准产出设计并逐条登记差异 {templateId, field(footer.buttonOrder|footer.alignment), registryValue, commonDesignValue, ref(含#锚点)}——条目字段缺失或 field/commonDesignValue 取值非法给 TEMPLATE_SYNC_ENTRY_INVALID（error）；templateId 不在注册表给 TEMPLATE_SYNC_TARGET_MISSING（error）；ref 未在 readLedger 锚点级精读命中给 TEMPLATE_SYNC_BASIS_UNREAD（warning）；已登记差异的字段在校验时以 commonDesignValue 覆盖注册表快照（RULE-20 对账与 RULE-37/60 线框判定生效），照 Common Design 原文绘制不再被快照误拦；未声明该字段时不启用，历史 JSON 不误伤", "check": "check_template_sync", "source": "references/01-workflow/04-demo-output-spec.md 11.29 模板契约差异同步闭环（RULE-64）/ references/01-workflow/00-design-skill-resolver.md 同步规则 / SKILL.md Design Context 字段", "tests": "test_template_sync_passes, test_template_sync_override_conflict_fails, test_template_sync_entry_invalid_fails, test_template_sync_target_missing_fails, test_template_sync_basis_unread_warns, test_template_sync_alignment_override_passes, test_template_sync_absent_skips, test_template_sync_deviation_blocked_without_sync"},
     {"ruleId": "RULE-65", "errorCode": "CARRIER_SWEEP_ENTRY_INVALID / CARRIER_SWEEP_TARGET_MISSING / CARRIER_SWEEP_MISMATCH / CARRIER_SWEEP_CARD_TRACE_MISSING / CARRIER_SWEEP_BASIS_UNREAD / CARRIER_SWEEP_SIGNAL_REVIEW", "name": "承载形式分流闭环（两部分）：其一，designContext.carrierSweep 键显式声明时启用条目对账——CD 存在承载形式分流决策链（如多实例配置内容的表格承载 vs 多卡片承载）时，逐页登记 { pageId, contextRef(分流章节锚点), dataTraits(逐特征判定), decision(CD 原文承载形式), templateRef(落地模板 ID), reason }；条目字段缺失或非法 CARRIER_SWEEP_ENTRY_INVALID（error）、pageId 不存在或 templateRef 不在注册表 CARRIER_SWEEP_TARGET_MISSING（error）、判定模板与页面实际 templateId 不一致 CARRIER_SWEEP_MISMATCH（error）、注册表标记 carrierTraceRequired=true 的特化承载模板（如卡片列表页，CD 明文仅判为对应承载时使用）被使用却无条目 CARRIER_SWEEP_CARD_TRACE_MISSING（error）、contextRef 未精读 CARRIER_SWEEP_BASIS_UNREAD（warning）；其二，可疑信号复核始终启用（warning）——页面文本含第三方对接类特征词（对接/厂商/第三方/平台/连接状态/进度等）却未留痕时告警复核，防止该选卡片承载却回落表格基线；判定语义始终以 CD 分流链原文为准，校验器只做账实一致与留痕完整性，不硬编码任何 CD 词汇与路径", "check": "check_carrier_sweep", "source": "references/01-workflow/04-demo-output-spec.md 11.30 承载形式分流闭环（RULE-65）/ references/01-workflow/00-design-skill-resolver.md 承载形式分流义务 / references/01-workflow/03-demo-page-decomposition.md 4.2.3", "tests": "test_carrier_sweep_passes, test_carrier_sweep_mismatch_fails, test_carrier_sweep_target_missing_fails, test_carrier_sweep_card_trace_missing_fails, test_carrier_sweep_entry_invalid_fails, test_carrier_sweep_basis_unread_warns, test_carrier_sweep_signal_review_warns, test_carrier_sweep_absent_skips, test_carrier_sweep_table_with_trace_passes, test_carrier_sweep_mismatch_reverse_fails"},
     {"ruleId": "RULE-66", "errorCode": "CHANGE_SYNC_ENTRY_INVALID / CHANGE_SYNC_TARGET_MISSING / CHANGE_SYNC_SOURCE_NOT_LANDED / CHANGE_SYNC_NOT_LANDED / CHANGE_SYNC_EXEMPTION_REASON_MISSING / CHANGE_SYNC_VIEW_UNCOVERED / CHANGE_SYNC_REVIEW", "name": "关联改动同步闭环（条件式，designContext.changeSync 声明时启用）：需求在已有功能上修改（如已有表单新增一个配置项）时，同一业务对象的关联视图（表格汇总列/筛选搜索项/详情展示/卡片）须同步呈现该字段或逐项写明豁免——条目字段缺失或 view 取值非法 CHANGE_SYNC_ENTRY_INVALID（error）；pageId 不存在 CHANGE_SYNC_TARGET_MISSING（error）；sourceField 不在该页 sections 任何字段数组中 CHANGE_SYNC_SOURCE_NOT_LANDED（error，触发字段未落位先按 RULE-36 落字段）；synced 落点指向不存在页面/开发项或落点处检索不到字段痕迹 CHANGE_SYNC_NOT_LANDED（error）；excluded 缺豁免理由 CHANGE_SYNC_EXEMPTION_REASON_MISSING（error，豁免是专业判断：如密码字段不进表格列、时间戳不值得做搜索项、超长描述不进筛选条件但可进关键词搜索）；views 枚举的关联视图未被 synced/excluded 覆盖 CHANGE_SYNC_VIEW_UNCOVERED（error）；反向复核始终对声明条目之外的页面生效（warning）——同页面表单字段均未出现在表格列与筛选项时告警人工复核（字段别名/派生列属正常差异故仅 warning，完整对账以 changeSync 条目为准）；只针对本次需求新增/修改的字段，存量字段历史差异不属本规则范围", "check": "check_change_sync", "source": "references/01-workflow/04-demo-output-spec.md 11.31 关联改动同步闭环（RULE-66）/ references/01-workflow/03-demo-page-decomposition.md 变更影响面识别 / SKILL.md Design Context 字段", "tests": "test_change_sync_passes, test_change_sync_source_not_landed_fails, test_change_sync_not_landed_fails, test_change_sync_exemption_reason_missing_fails, test_change_sync_view_uncovered_fails, test_change_sync_target_missing_fails, test_change_sync_entry_invalid_fails, test_change_sync_reverse_review_warns, test_change_sync_no_reverse_no_noise, test_change_sync_absent_skips"},
-    {"ruleId": "RULE-67", "errorCode": "FORM_TIP_PLACEHOLDER / FORM_TIP_AMBIGUOUS", "name": "小i提示内容义务（条件式，字段 tips 显式声明小i痕迹时启用）：表单配置项有小i提示图标时，必须在小i提示（tips）中写明提示内容本身——具体说明该配置项的含义/影响/限制（如：用于实例鉴权，创建后不可修改），禁止只画图标不给内容或以占位空话（有/需要/待补充/见原型等）充数；tips 含小i痕迹词（小i/[i]/提示图标/tooltip 等）但去除痕迹词后无具体文案（<6字或纯空话）→ warning FORM_TIP_PLACEHOLDER，仅痕迹词与极短残留 → warning FORM_TIP_AMBIGUOUS 提示人工复核；有具体文案（≥6字且非空话）视为已履行义务；范围仅表单字段（formFields 与表单区块 fields），表格/筛选字段 description 列语义不同不适用（RULE-67）", "check": "check_tooltip_content", "source": "references/01-workflow/04-demo-output-spec.md 11.32 小i提示内容义务（RULE-67）/ 06-quality-and-rules.md 1.15 关联改动同步闭环之后", "tests": "test_tooltip_placeholder_warns / test_tooltip_specific_content_passes / test_tooltip_marker_only_warns / test_tooltip_absent_skips / test_tooltip_short_residue_ambiguous_warns / test_tooltip_filter_table_not_scanned"},
+    {"ruleId": "RULE-67", "errorCode": "FORM_TIP_PLACEHOLDER / FORM_TIP_AMBIGUOUS", "name": "小i提示内容义务（条件式，字段 tips 显式声明小i痕迹时启用）：表单配置项有小i提示图标时，必须在小i提示（tips）中写明提示内容本身，并按前缀区分解释对象——control-tooltip 小i：解释控件并放在控件右侧；abel-tooltip 小i：解释 label 并放在 label 右侧；具体说明该配置项的含义/影响/限制（如：用于实例鉴权，创建后不可修改），禁止只画图标不给内容或以占位空话（有/需要/待补充/见原型等）充数；tips 含小i痕迹词（小i/[i]/提示图标/tooltip 等）但去除痕迹词后无具体文案（<6字或纯空话）→ warning FORM_TIP_PLACEHOLDER，仅痕迹词与极短残留 → warning FORM_TIP_AMBIGUOUS 提示人工复核；有具体文案（≥6字且非空话）视为已履行义务；范围仅表单字段（formFields 与表单区块 fields），表格/筛选字段 description 列语义不同不适用（RULE-67）", "check": "check_tooltip_content", "source": "references/01-workflow/04-demo-output-spec.md 11.32 小i提示内容义务（RULE-67）/ 06-quality-and-rules.md 1.15 关联改动同步闭环之后", "tests": "test_tooltip_placeholder_warns / test_tooltip_specific_content_passes / test_tooltip_marker_only_warns / test_tooltip_absent_skips / test_tooltip_short_residue_ambiguous_warns / test_tooltip_filter_table_not_scanned"},
     {"ruleId": "RULE-68", "errorCode": "FEATURE_CONTRACT_ENTRY_INVALID / FEATURE_TARGET_MISSING / FEATURE_PRESERVE_MISSING / FEATURE_ADJUSTMENT_UNREASONED / FEATURE_FORBIDDEN_PATTERN / FEATURE_BASIS_UNREAD / FEATURE_UI_BLUEPRINT_INVALID / FEATURE_UI_BLUEPRINT_ELEMENT_MISSING / FEATURE_UI_BLUEPRINT_NOT_IN_WIREFRAME / FEATURE_UI_BLUEPRINT_NOT_DRAWN", "name": "Feature 契约落位闭环（条件式，designContext.featureContract 声明时启用）：CD Feature 业务功能层文档声明功能契约（哪些结构必须保留/哪些可按业务调整/哪些禁止出现）时，设计命中该功能则 CD 是约束而非参考，契约条款必须落进设计并逐项对账——按 source 文档分组登记 { source(Feature文档路径#契约章节锚点), appliedTo:[{pageId, item, landingRef}], adjustments:[{item, from, to, reason}], forbidden:[{pattern}], reason }；条目 source 缺失或不含 # 锚点、appliedTo 非非空数组、appliedTo 项缺 pageId/item/landingRef、adjustments 项缺 item/from/to、forbidden 项缺 pattern、reason 缺失 FEATURE_CONTRACT_ENTRY_INVALID（error）；appliedTo 的 pageId 不存在 FEATURE_TARGET_MISSING（error）；landingRef 指向不存在页面/开发项、与 pageId 不一致或落点处检索不到 item 痕迹 FEATURE_PRESERVE_MISSING（error，必须保留的契约结构未落位）；adjustments 项缺 reason FEATURE_ADJUSTMENT_UNREASONED（error，可按业务调整的部分调整须留痕：CD 原结构->本设计调整->业务理由，无理由调整视为静默偏离）；forbidden 声明的禁止模式词元出现在任一页面文本 FEATURE_FORBIDDEN_PATTERN（error，禁止模式由 AI 从契约原文声明为数据，校验器只做文本检索，不硬编码任何 CD 词汇）；source 未精读 FEATURE_BASIS_UNREAD（warning）；uiBlueprint 界面蓝图对账维度：Feature 文档含分步线框图时必须逐界面登记 { screen, pageId, structuralElements:[结构元素...] }（禁止选择性登记，resolver 层全量登记义务），条目缺 screen/pageId/structuralElements 非空数组 FEATURE_UI_BLUEPRINT_INVALID（error）、落点页不存在复用 FEATURE_TARGET_MISSING、页面无 wireframe.ascii 且无 wireframeSharedWith 共用声明 FEATURE_UI_BLUEPRINT_NOT_DRAWN（warning）、结构元素在页面全文（ascii+variants+区块字段）检索不到 FEATURE_UI_BLUEPRINT_ELEMENT_MISSING（error）、未在 ascii 命中但在页面其他文本命中 FEATURE_UI_BLUEPRINT_NOT_IN_WIREFRAME（warning，疑似只是文字提及未画进线框）；三层检索口径：ascii 命中通过/文本命中告警/全无阻断；结构形态对错机器不判定（诚实边界），由 resolver 义务与确认点对照兜底；机制通用不绑定功能词，CD 新增 Feature 文档零改动，历史 JSON 不误伤", "check": "check_feature_contract", "source": "references/01-workflow/04-demo-output-spec.md 11.33 Feature 契约落位闭环（RULE-68）/ references/01-workflow/00-design-skill-resolver.md Feature 契约遵守义务 / references/01-workflow/03-demo-page-decomposition.md 功能契约对账", "tests": "test_feature_contract_passes, test_feature_contract_entry_invalid_fails, test_feature_contract_target_missing_fails, test_feature_contract_preserve_missing_fails, test_feature_contract_adjustment_unreasoned_fails, test_feature_contract_forbidden_pattern_fails, test_feature_contract_basis_unread_warns, test_feature_contract_absent_skips, test_feature_ui_blueprint_passes, test_feature_ui_blueprint_invalid_fails, test_feature_ui_blueprint_element_missing_fails, test_feature_ui_blueprint_not_in_wireframe_warns, test_feature_ui_blueprint_not_drawn_warns, test_feature_ui_blueprint_variants_ascii_hit"},
     {"ruleId": "RULE-70", "errorCode": "REGION_BASIS_UNDECLARED / REGION_BASIS_UNREAD", "name": "区域规范精读闭环 v2（双轨制，条件式，页面 sections 或 wireframe.regions 命中区域识别枚举时启用）：本 Skill 不预置、不维护任何规范文档路径，「读什么」的权威在实际加载的 Common Design / Product Design 目录。区块命中区域（表格/概览/树/表单/筛选/步骤条/详情/导航）后：designContext 与页面级 regionBasisDeclarations 均未声明该区域依据给 REGION_BASIS_UNDECLARED（warning）；声明了依据但 ref 未在 readLedger 锚点级精读命中给 REGION_BASIS_UNREAD（warning）；防「页面明显有表格却没读表格规范也照常输出」导致规范真值（操作列收纳、列配置、空态、信息层级等）整体缺失；复用业务组件容器页（RULE-59）、PD override 页、wireframeSharedFrom 从页面跳过；regionBasisExempt（页面级，含 reason）豁免", "check": "check_region_basis_reading", "source": "references/01-workflow/04-demo-output-spec.md 11.35 区域规范精读闭环（RULE-70）/ references/02-template-contracts/common-design-template-registry.json regionReadingContract", "tests": "test_region_basis_undeclared_warns, test_region_basis_unread_warns, test_region_basis_read_passes, test_region_basis_doc_level_read_not_enough, test_region_basis_page_level_decl_passes, test_region_basis_non_design_context_skips, test_region_basis_exempt_skips, test_region_basis_pd_source_decl_passes"},
     {"ruleId": "RULE-71", "errorCode": "ACTION_COLUMN_OVERFLOW", "name": "表格行内操作收纳检验（条件式，页面含表格区块时启用）：表格区块行内操作数量超过收纳阈值（默认 3，区块/页面 actionColumnLimit 可覆盖）且未声明收纳时给 ACTION_COLUMN_OVERFLOW（warning，提醒按已读取的 Common Design 表格规范将超出部分收纳进「更多」，本 Skill 不内置规范真值数值，阈值仅为通用提醒口径）；行内操作来源优先 rowActions 数组，其次 actions[].scope=row 的项，两者均未声明时以区块 actions 总数启发判定并提示区分 scope；区块 actionOverflow=true 或 description/interactionNotes/ascii 已含「更多」收纳痕迹豁免", "check": "check_action_column_overflow", "source": "references/01-workflow/04-demo-output-spec.md 11.36 表格行内操作收纳检验（RULE-71）/ references/01-workflow/01-output-templates.md 行内操作契约", "tests": "test_action_overflow_warns, test_action_overflow_within_limit_passes, test_action_overflow_declared_passes, test_action_overflow_more_mark_passes, test_action_overflow_row_scope_counts, test_action_overflow_limit_override, test_action_overflow_ambiguous_actions_hint"},
     {"ruleId": "RULE-72", "errorCode": "INVALID_COLUMN_ATTR / COLUMN_ORDER_CONFLICT", "name": "表格列属性校验（tableFields 声明 order/columnVisible/columnFixed 时启用）：CD/PD 表格规范明确登记了列展示顺序、默认显示/隐藏、固定到列首/列尾要求时，字段补填 order（数字）/columnVisible（show|hidden）/columnFixed（left|right），HTML/Markdown 表格字段表以独立「列属性」列聚合展示，本 Skill 不内置规则、禁止编造，未要求的列不写；columnVisible 非 show/hidden、columnFixed 非 left/right 或 order 非非负数字给 INVALID_COLUMN_ATTR（warning，非法值等于没登记）；同区块多列声明相同 order 给 COLUMN_ORDER_CONFLICT（warning，顺序登记冲突）", "check": "check_table_column_attrs", "source": "references/01-workflow/04-demo-output-spec.md 11.38 表格列属性承载（RULE-72）/ references/01-workflow/01-output-templates.md 表格字段契约", "tests": "test_table_column_attrs_passes, test_table_column_attrs_invalid_warns, test_table_column_attrs_order_conflict_warns, test_table_column_attrs_absent_skips"},
+    {"ruleId": "RULE-73", "errorCode": "COMPONENT_VARIANT_COVER_MISSING / COMPONENT_VARIANT_COVER_UNEXPECTED / COMPONENT_VARIANT_COVER_INVALID", "name": "组件编号覆盖对账（条件式，页面或顶层声明 componentVariantCoverage 时启用）：读取 Common Design / Product Design 组件映射后按本页实际用到的组件登记编号覆盖声明（键=组件名，值=映射表中登记了变体编号的形态名数组，空数组=该组件无编号登记，如 {「IxTag」: [「深色标签」], 「IxButton」: []}），校验器对每个已选形态 iduxComponentForm 的字段做存在性对账（不依赖判定文本是否提及编号）：选用形态（两段式按子串匹配）在清单内但 iduxComponentVariantId 未填给 COMPONENT_VARIANT_COVER_MISSING（warning，存在性判定编号遗漏，堵住「没查编号->静默遗漏」）；选用形态不在清单内（声明无编号）却填了编号给 COMPONENT_VARIANT_COVER_UNEXPECTED（warning，与覆盖声明矛盾）；coverage 结构非法给 COMPONENT_VARIANT_COVER_INVALID（warning，防拼错静默失效）；未声明 coverage 的页面不触发本规则，回退 RULE-54 既有启发式 COMPONENT_VARIANT_MISSING；清单真值以组件映射表实际登记为准，本 Skill 不内置哪些形态有编号", "check": "check_component_variant_coverage", "source": "references/01-workflow/04-demo-output-spec.md 11.40 组件编号覆盖对账（RULE-73）/ references/01-workflow/01-output-templates.md 组件编号覆盖声明", "tests": "test_cover_missing_warns, test_cover_two_part_form_matched, test_declared_without_variant_passes, test_cover_unexpected_warns, test_absent_skips, test_invalid_coverage_warns"},
     {"ruleId": "RULE-69", "errorCode": "OVERVIEW_STYLE_INVALID / OVERVIEW_STYLE_MISSING / OVERVIEW_CHART_STYLE_NOT_DRAWN / OVERVIEW_METRIC_COMPONENT_MISSING", "name": "概览区形态还原闭环（条件式，页面 templateId 命中注册表含 overviewVariants 的模板或 regions 含 overview 区域时启用）：概览表格页与概览左树表格页的概览区在 Common Design 中定义了多种形态（数字统计型/饼图/折线图/条形图等），概览区块必须声明 overviewStyle（形态值取注册表 overviewVariants.styles 的 id）与 overviewMetrics（指标数组 name/display/iduxComponent/description），线框图概览区按声明形态绘制可辨识痕迹（统计型=指标名+数字统计卡行，图表=图表占位框+形态标注）——声明非法形态值给 OVERVIEW_STYLE_INVALID（error，形态枚举以精读 CD 模板原文为准，禁止凭经验新增）；启用页面概览区块均未声明形态给 OVERVIEW_STYLE_MISSING（warning，形态信息缺失导致 AI Coding 只能自绘通用卡片）；声明图表形态但 ascii（含 variants）检索不到形态名痕迹给 OVERVIEW_CHART_STYLE_NOT_DRAWN（warning，疑似只写文字未画进线框）；overviewMetrics 项缺 name/iduxComponent/description 给 OVERVIEW_METRIC_COMPONENT_MISSING（warning）；复用业务组件容器页（RULE-59）、wireframeSharedWith 从页面（RULE-62）、PD override 页跳过；overviewStyleExempt（页面级，含 reason）豁免 MISSING", "check": "check_overview_style", "source": "references/01-workflow/04-demo-output-spec.md 11.34 概览区形态还原闭环（RULE-69）/ references/02-template-contracts/common-design-template-registry.json overviewVariants / references/01-workflow/01-output-templates.md 概览区块形态契约", "tests": "test_overview_style_stat_passes, test_overview_style_invalid_fails, test_overview_style_missing_warns, test_overview_style_chart_not_drawn_warns, test_overview_metric_component_missing_warns, test_overview_style_exempt_skips, test_overview_style_non_overview_page_skips, test_overview_style_region_trigger_enabled"},
 ]
 
@@ -512,7 +514,7 @@ REGION_ASCII_KEYS = {
     "form-content": ["表单", "form"],
     "modal-header": ["弹窗标题", "标题", "关闭"],
     "modal-footer": ["确定", "取消", "底部"],
-    "drawer-header": ["标题", "关闭"],
+    "drawer-header": ["标题", "抽屉标题", "关闭", "[×]", "[x]", "[X]"],
     "object-summary": ["摘要", "概览", "上下文", "summary"],
     "object-context": ["摘要", "上下文", "context"],
     "tab-bar": ["tab", "标签页", "页签"],
@@ -522,7 +524,7 @@ REGION_ASCII_KEYS = {
     "footer": ["底部", "确定", "取消", "上一步", "下一步"],
     "drawer-footer": ["确定", "取消", "底部"],
     "overview": ["概览", "统计", "overview"],
-    "detail-content": ["详情", "detail"],
+    "detail-content": ["详情", "detail", "基本信息", "描述", "信息"],
     "tree": ["树", "tree"],
     "search": ["搜索", "search"],
 }
@@ -1905,6 +1907,28 @@ class Validator:
                                f"ascii 中出现 {len(matched_regions)} 个模板区域的绘制痕迹（{', '.join(matched_regions) or '无'}）",
                                "至少 2 个模板必需区域有绘制痕迹",
                                fix=f"参考模板 {tid} 的 requiredRegions，绘制包含标题栏、内容区、底部操作区的 ASCII 线框图")
+            # 模板必需区域逐区域对账（warning）：requiredRegions 中除纯外壳区域外，
+            # 每个内容性区域在 ascii 中都应有绘制痕迹（行级判定，同 RULE-33 口径）。
+            # 详情概览卡片（object-summary）等低频区域曾因"画了 2 个区域即放行"而漏画或
+            # 按自由理解绘制（如画成统计卡行/三列指标卡等模板外布局），逐区域对账堵住该缺口。
+            # 绘制蓝本为已精读的 Common Design 模板原文线框，禁止自由发挥模板外布局。
+            # 放在 error 判定之后顺序执行（不 continue）：低保底报 error 的同时仍给出缺失区域明细。
+            missing_regions = []
+            for req in required:
+                if req in DRAWING_SKIP_REGIONS:
+                    continue
+                keys = REGION_ASCII_KEYS.get(req, [])
+                if not keys:
+                    continue
+                if self._ascii_region_drawn(ascii_text, keys):
+                    continue
+                missing_regions.append(req)
+            if missing_regions:
+                self.add_error(pid, "WIREFRAME_TEMPLATE_REGION_MISSING", "warning", path,
+                               f"线框图未绘制模板 {tid} 的必需区域（{', '.join(missing_regions)}）——模板必需区域逐区域对账",
+                               f"ascii 中出现模板全部必需区域的绘制痕迹（{', '.join(r for r in required if r not in DRAWING_SKIP_REGIONS)}，区域名画进框线行）",
+                               f"缺失区域：{', '.join(missing_regions)}",
+                               fix=f"以已精读的 Common Design 模板原文（02-template/01-page-types.md#{tid}）线框为蓝本补画缺失区域，区域名与结构照原文，禁止自由发挥模板外布局")
 
     @staticmethod
     def _ascii_region_drawn(ascii_text, keys):
@@ -2835,7 +2859,7 @@ class Validator:
                                        source_ref=source_ref,
                                        fix=f"将「{name}」改为普通文本或等宽文本，把标签配额留给需要凸显的重要业务状态字段")
     # RULE-67 小i提示痕迹词：tips 值含这些标记视为“字段声明了小i提示图标”
-    TOOLTIP_HINT_MARKERS = ("[i]", "(i)", "提示图标", "小i", "小 i", "小i提示", "小 i 提示", "小i图标", "小 i 图标", "i图标", "i 图标", "tooltip", "tooltip提示", "hover提示", "悬浮提示")
+    TOOLTIP_HINT_MARKERS = ("control-tooltip", "abel-tooltip", "[i]", "(i)", "提示图标", "小i", "小 i", "小i提示", "小 i 提示", "小i图标", "小 i 图标", "i图标", "i 图标", "tooltip", "tooltip提示", "hover提示", "悬浮提示")
     def check_field_key_contract(self):
         """RULE-41 字段形态键契约：字段内容必须写在渲染器实际渲染的键上。
 
@@ -4905,6 +4929,100 @@ class Validator:
                                "未精读",
                                fix="补读对应 widget pattern 判定小节原文并登记 readLedger 为 read")
 
+    # ---- 组件编号覆盖对账（RULE-73，条件式，warning） ----
+    def check_component_variant_coverage(self):
+        """RULE-73 组件编号覆盖对账（条件式，页面或顶层声明 componentVariantCoverage 时启用）。
+
+        iduxComponentVariantId 的既有校验（RULE-54）是结果触发——COMPONENT_VARIANT_MISSING 只在
+        判定说明文本中已出现编号 token 时才能发现漏填；若读取组件映射表时压根没注意编号列，
+        判定文本无编号、启发式空转、静默遗漏。本规则加声明轨：读取 CD/PD 组件映射后，按本页
+        实际用到的组件登记编号覆盖声明 componentVariantCoverage（键=组件名，值=映射表中登记了
+        变体编号的形态名数组，空数组=该组件无编号登记），校验器做存在性对账（不依赖判定文本）：
+        - 选用形态（两段式按子串匹配）在清单内但 iduxComponentVariantId 未填 ->
+          COMPONENT_VARIANT_COVER_MISSING（warning，存在性判定编号遗漏，堵住「没查编号->静默遗漏」）；
+        - 选用形态不在清单内（声明无编号）却填了编号 -> COMPONENT_VARIANT_COVER_UNEXPECTED（warning）；
+        - coverage 结构非法 -> COMPONENT_VARIANT_COVER_INVALID（warning，防拼错静默失效）；
+        未声明 coverage 的页面不触发本规则，回退 RULE-54 既有启发式；
+        清单真值以组件映射表实际登记为准，本 Skill 不内置哪些形态有编号。
+        """
+        dc = self.data.get("designContext")
+        dc = dc if isinstance(dc, dict) else {}
+        top_cov = dc.get("componentVariantCoverage")
+        for page, path in self.all_pages:
+            pid = str(page.get("id") or "-")
+            cov_raw = page.get("componentVariantCoverage", top_cov)
+            if cov_raw is None:
+                continue
+            cov_path = f"{path}.componentVariantCoverage"
+            if not isinstance(cov_raw, dict):
+                self.add_error(
+                    pid, "COMPONENT_VARIANT_COVER_INVALID", "warning", cov_path,
+                    "componentVariantCoverage 结构非法（应为对象：键=组件名，值=登记了变体编号的形态名数组）",
+                    'componentVariantCoverage 形如 {"IxTag": ["深色标签"], "IxButton": []}',
+                    type(cov_raw).__name__,
+                    fix="修正 componentVariantCoverage 为「组件名 -> 编号形态名数组」映射；无编号登记的组件登记空数组",
+                )
+                continue
+            coverage = {}
+            for comp, forms in cov_raw.items():
+                if isinstance(forms, list):
+                    coverage[str(comp).strip()] = [str(f).strip() for f in forms if str(f).strip()]
+                else:
+                    self.add_error(
+                        pid, "COMPONENT_VARIANT_COVER_INVALID", "warning", f"{cov_path}.{comp}",
+                        f"组件「{comp}」的编号覆盖清单结构非法（应为形态名数组）",
+                        "值为登记了变体编号的形态名数组（空数组=该组件无编号登记）",
+                        type(forms).__name__,
+                        fix="修正该组件的覆盖清单为数组形式",
+                    )
+            if not coverage:
+                continue
+            targets = []
+            for key in ("tableFields", "columns", "formFields", "filterFields"):
+                fields = page.get(key)
+                if isinstance(fields, list):
+                    targets.append((f"{path}.{key}", fields))
+            sections = page.get("sections")
+            if isinstance(sections, list):
+                for si, section in enumerate(sections):
+                    if not isinstance(section, dict):
+                        continue
+                    for key in ("tableFields", "columns", "formFields", "filterFields"):
+                        fields = section.get(key)
+                        if isinstance(fields, list):
+                            targets.append((f"{path}.sections[{si}].{key}", fields))
+            for base_path, fields in targets:
+                for i, field in enumerate(fields):
+                    if not isinstance(field, dict):
+                        continue
+                    chosen = str(field.get("iduxComponentForm") or "").strip()
+                    if not chosen:
+                        continue
+                    comp = str(field.get("iduxComponent") or field.get("component") or "").strip()
+                    base = re.split(r"[\s（(]", comp)[0] if comp else ""
+                    if base not in coverage:
+                        continue
+                    fname = str(field.get("name") or field.get("label") or i)
+                    fpath = f"{base_path}[{i}]"
+                    variant_id = str(field.get("iduxComponentVariantId") or "").strip()
+                    matched = [f for f in coverage[base] if f and f in chosen]
+                    if matched and not variant_id:
+                        self.add_error(
+                            pid, "COMPONENT_VARIANT_COVER_MISSING", "warning", fpath,
+                            f"字段「{fname}」选用形态「{matched[0]}」在编号覆盖声明中登记了变体编号，但 iduxComponentVariantId 未填写——存在性对账判定编号遗漏",
+                            f"iduxComponentVariantId 填写 Common Design / Product Design 组件映射表中「{base}·{matched[0]}」登记的变体编号",
+                            "iduxComponentVariantId 缺失",
+                            fix="回查 Common Design / Product Design 组件映射表该形态的变体编号并填入；确认映射表未登记则修正 componentVariantCoverage 声明",
+                        )
+                    elif not matched and variant_id:
+                        self.add_error(
+                            pid, "COMPONENT_VARIANT_COVER_UNEXPECTED", "warning", fpath,
+                            f"字段「{fname}」的组件 {base} 在编号覆盖声明中未登记编号形态（选用形态「{chosen}」不在清单内），却填写了 iduxComponentVariantId={variant_id}——与覆盖声明矛盾",
+                            f"删除 iduxComponentVariantId，或将该形态加入 componentVariantCoverage 中 {base} 的编号形态清单",
+                            variant_id,
+                            fix="核对组件映射表：登记了该形态编号则补进覆盖声明并核对编号取值；未登记则删除字段上的编号",
+                        )
+
     # ---- 能力发现完整性（RULE-55） ----
     def check_capability_sweep(self):
         """RULE-55：能力发现完整性（条件式，声明 designContext.productDesign.coverage 时启用）。
@@ -6209,6 +6327,8 @@ class Validator:
         self.check_page_identity()
         # ---- 组件形态描述闭环（RULE-54）：多形态组件须写明选用形态（条件式，字段声明 formCandidates 时启用）----
         self.check_component_form()
+        # ---- 组件编号覆盖对账（RULE-73）：coverage 声明后编号必填/矛盾存在性对账（条件式，warning）----
+        self.check_component_variant_coverage()
         # ---- 能力发现完整性（RULE-55）：PD 声明的能力须全扫并判定命中/未命中（条件式，声明 coverage 时启用）----
         self.check_capability_sweep()
         # ---- 模板 ID 一致性与覆盖兜底（RULE-56）：appliesTo 未命中/自由文本引用旧 ID（旧 ID 自动归一）----

@@ -2855,6 +2855,24 @@ class TestValidateDemoSpec(unittest.TestCase):
         code, report = run_validator(make_spec([base_page(), page]), strict=True)
         self.assertFalse(any("TIP" in w.get("errorCode", "") for w in report.get("warnings", [])))
 
+    def test_control_tooltip_prefix_passes(self):
+        """control-tooltip 前缀表示解释控件，具体文案通过 RULE-67。"""
+        page = modal_page()
+        page["sections"] = [{"title": "表单主体", "type": "form", "formFields": [
+            {"name": "鉴权方式", "iduxComponent": "IxSelect", "tips": "control-tooltip 小i：用于实例鉴权，创建后不可修改"},
+        ]}]
+        code, report = run_validator(make_spec([base_page(), page]), strict=True)
+        self.assertFalse(any("TIP" in w.get("errorCode", "") for w in report.get("warnings", [])))
+
+    def test_abel_tooltip_prefix_passes(self):
+        """abel-tooltip 前缀表示解释 label，具体文案通过 RULE-67。"""
+        page = modal_page()
+        page["sections"] = [{"title": "表单主体", "type": "form", "formFields": [
+            {"name": "策略名称", "iduxComponent": "IxInput", "tips": "abel-tooltip 小i：用于说明策略名称的业务含义"},
+        ]}]
+        code, report = run_validator(make_spec([base_page(), page]), strict=True)
+        self.assertFalse(any("TIP" in w.get("errorCode", "") for w in report.get("warnings", [])))
+
     def test_tooltip_marker_only_warns(self):
         """tips 仅含痕迹词组合（小i提示 [i]）-> FORM_TIP_PLACEHOLDER。"""
         page = modal_page()
@@ -4782,6 +4800,146 @@ class TestTableColumnAttrs(unittest.TestCase):
         page = base_page()
         code, report = run_validator(make_spec([page]), strict=True)
         self.assertEqual(code, 0, report)
+
+
+class TestComponentVariantCoverage(unittest.TestCase):
+    """RULE-73 组件编号覆盖对账：coverage 声明后编号必填/矛盾/结构非法存在性对账。"""
+
+    def _page(self, coverage, fields):
+        page = base_page()
+        for s in page["sections"]:
+            if s.get("type") == "table":
+                s["tableFields"] = fields
+        if coverage is not None:
+            page["componentVariantCoverage"] = coverage
+        return page
+
+    @staticmethod
+    def _codes(report):
+        return [e.get("errorCode") for e in report["warnings"]]
+
+    def test_cover_missing_warns(self):
+        """覆盖声明登记了编号形态（顶层 designContext）但字段未填编号 -> COVER_MISSING。"""
+        page = self._page(None, [
+            {"name": "风险等级", "display": "单标签", "iduxComponent": "IxTag", "iduxComponentForm": "深色标签"},
+        ])
+        spec = make_spec([page])
+        spec.setdefault("designContext", {})["componentVariantCoverage"] = {"IxTag": ["深色标签"]}
+        code, report = run_validator(spec, strict=True)
+        self.assertEqual(code, 0)
+        self.assertIn("COMPONENT_VARIANT_COVER_MISSING", self._codes(report))
+
+    def test_cover_two_part_form_matched(self):
+        """两段式形态（形态+增强项）按子串匹配覆盖清单 -> 仍须填编号。"""
+        page = self._page({"IxTag": ["深色标签"]}, [
+            {"name": "身份标签", "display": "单标签", "iduxComponent": "IxTag", "iduxComponentForm": "深色标签（支持新增）"},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("COMPONENT_VARIANT_COVER_MISSING", self._codes(report))
+
+    def test_declared_without_variant_passes(self):
+        """声明形态无编号登记（不在清单内）且未填编号 -> 无告警（「查过没有」合法）。"""
+        page = self._page({"IxSelect": ["树形态"]}, [
+            {"name": "类型", "display": "下拉", "iduxComponent": "IxSelect", "iduxComponentForm": "下拉（可搜索）"},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
+        codes = self._codes(report)
+        self.assertNotIn("COMPONENT_VARIANT_COVER_MISSING", codes)
+        self.assertNotIn("COMPONENT_VARIANT_COVER_UNEXPECTED", codes)
+
+    def test_cover_unexpected_warns(self):
+        """声明无编号形态却填了编号 -> COVER_UNEXPECTED。"""
+        page = self._page({"IxTag": ["描边标签"]}, [
+            {"name": "风险等级", "display": "单标签", "iduxComponent": "IxTag", "iduxComponentForm": "深色标签",
+             "iduxComponentVariantId": "IxTag_Filled"},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0)
+        self.assertIn("COMPONENT_VARIANT_COVER_UNEXPECTED", self._codes(report))
+
+    def test_absent_skips(self):
+        """未声明 coverage 的页面不触发本规则（回退既有启发式）。"""
+        page = self._page(None, [
+            {"name": "风险等级", "display": "单标签", "iduxComponent": "IxTag", "iduxComponentForm": "深色标签"},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertNotIn("COMPONENT_VARIANT_COVER_MISSING", self._codes(report))
+
+    def test_invalid_coverage_warns(self):
+        """coverage 结构非法（值为字符串）-> COVER_INVALID。"""
+        page = self._page({"IxTag": "深色标签"}, [
+            {"name": "风险等级", "display": "单标签", "iduxComponent": "IxTag", "iduxComponentForm": "深色标签"},
+        ])
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("COMPONENT_VARIANT_COVER_INVALID", self._codes(report))
+
+
+class TestWireframeTemplateRegion(unittest.TestCase):
+    """RULE-32 逐必需区域对账：模板 requiredRegions 内容性区域漏画给 warning。"""
+
+    def _drawer_page(self, ascii_text):
+        page = base_page()
+        page["type"] = "详情抽屉"
+        page["name"] = "策略详情"
+        page["templateContract"]["templateId"] = "detail-drawer"
+        page["templateContract"]["baseTemplateId"] = "detail-drawer"
+        page["templateContract"]["requiredRegions"] = ["drawer-shell", "drawer-header", "object-summary", "detail-content"]
+        page["templateContract"]["regionOrder"] = ["drawer-shell", "drawer-header", "object-summary", "detail-content"]
+        page["templateContract"]["componentContract"] = {"shell": ["IxDrawer"], "object-summary": ["IxDescriptions"]}
+        page["wireframe"]["templateId"] = "detail-drawer"
+        page["wireframe"]["regions"] = [
+            {"id": "drawer-header", "templateRegion": "drawer-header", "position": "top", "required": True, "content": "抽屉标题"},
+            {"id": "object-summary", "templateRegion": "object-summary", "position": "content-top", "required": True, "content": "对象摘要"},
+            {"id": "detail-content", "templateRegion": "detail-content", "position": "content", "required": True, "content": "详情内容"},
+        ]
+        page["wireframe"]["ascii"] = ascii_text
+        page["sections"] = [s for s in page["sections"] if s.get("type") != "table"]
+        page["sections"].append({"title": "详情描述", "type": "detail",
+                                 "fields": [{"name": "策略名称", "display": "文本", "iduxComponent": "IxText"}]})
+        return page
+
+    @staticmethod
+    def _codes(report):
+        return [e.get("errorCode") for e in report["warnings"]]
+
+    def test_wireframe_template_region_missing_warns(self):
+        """画了 header + content 但漏画 object-summary -> WIREFRAME_TEMPLATE_REGION_MISSING。"""
+        ascii_text = (
+            "┌──────────────────────────┐\n"
+            "│ 策略详情            [×] │\n"
+            "├──────────────────────────┤\n"
+            "│ 策略名称: 策略A          │\n"
+            "│ 状态: 启用               │\n"
+            "└──────────────────────────┘\n"
+        )
+        code, report = run_validator(make_spec([self._drawer_page(ascii_text)]), strict=True)
+        self.assertIn("WIREFRAME_TEMPLATE_REGION_MISSING", self._codes(report))
+
+    def test_wireframe_template_regions_all_drawn_passes(self):
+        """全部必需区域（含对象摘要）画进框线行 -> 无该告警。"""
+        ascii_text = (
+            "┌──────────────────────────┐\n"
+            "│ 策略详情            [×] │\n"
+            "├──────────────────────────┤\n"
+            "│ 对象摘要                 │\n"
+            "│ 策略名称: 策略A          │\n"
+            "│ 状态: 启用               │\n"
+            "├──────────────────────────┤\n"
+            "│ 详情内容                 │\n"
+            "│ 命中资产: 12 台          │\n"
+            "└──────────────────────────┘\n"
+        )
+        code, report = run_validator(make_spec([self._drawer_page(ascii_text)]), strict=True)
+        self.assertNotIn("WIREFRAME_TEMPLATE_REGION_MISSING", self._codes(report))
+
+    def test_wireframe_template_region_shell_skipped(self):
+        """纯外壳区域（drawer-shell/global-navigation）不参与逐区域对账（回归）。"""
+        page = base_page()
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertNotIn("WIREFRAME_TEMPLATE_REGION_MISSING", self._codes(report))
 
 
 if __name__ == "__main__":
