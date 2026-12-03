@@ -141,6 +141,10 @@ def render_coding_summary(guide, mode="overview"):
         rows = [_normalize_page_item(item) for item in (guide.get("pageItems") or [])]
         parts = []
 
+        page_for_identity = guide.get("_page")
+        if isinstance(page_for_identity, dict) and str(page_for_identity.get("deliveryMode") or "").strip().lower() == "data-only":
+            parts.append('<div class="identity-boundary"><strong>数据/状态-only 编码限制</strong><p>只更新 Mock 数据、状态枚举、数据映射或已有组件条件分支；不得新增页面、路由、菜单、容器、工具栏、筛选、表格、表单或视觉区块，UI/结构/布局保持不变。</p></div>')
+
         ctx = guide.get("pageContext") or {}
         if ctx:
             ctx_lines = []
@@ -152,6 +156,9 @@ def render_coding_summary(guide, mode="overview"):
         rules = guide.get("implementationRules") or []
         if rules:
             parts.append(f"<div><strong>页面实现规则</strong>{list_html(rules)}</div>")
+        visual_rules = guide.get("visualImplementationRules") or []
+        if visual_rules:
+            parts.append(f"<div><strong>视觉实现规则</strong>{list_html(visual_rules)}</div>")
 
         if rows:
             cols = [("id", "编号"), ("name", "开发对象"), ("mode", "开发方式"), ("mapping", "复用与代码映射"), ("requirements", "实现要求"), ("acceptance", "完成判定")]
@@ -224,6 +231,29 @@ def markdown_list(items):
     return "\n".join(f"- {item}" for item in items) if items else "- 暂无"
 
 
+def markdown_visual_design(target, heading="视觉呈现"):
+    if not isinstance(target, dict) or str(target.get("mode") or "").strip().lower() != "enhanced":
+        return ""
+    lines = [f"**{heading}（AI基于信息设计推导）**"]
+    for key, label in (("reason", "设计理由"), ("visualIntent", "视觉目标"), ("visualTone", "视觉基调")):
+        if target.get(key):
+            lines.append(f"- {label}：{target.get(key)}")
+    if target.get("informationTraits"):
+        lines.append(f"- 信息特征：{'、'.join(str(x) for x in target.get('informationTraits'))}")
+    if target.get("selectedExpression"):
+        lines.append(f"- 推荐表达方式：{'、'.join(str(x) for x in target.get('selectedExpression'))}")
+    mappings = []
+    for item in target.get("dataMapping") or []:
+        if isinstance(item, dict):
+            mappings.append({"data": item.get("data", ""), "expression": item.get("expression", ""), "purpose": item.get("purpose", "")})
+    if mappings:
+        lines.extend(["", "| 业务数据 | 视觉表达 | 业务目的 |", "| --- | --- | --- |"])
+        lines.extend(f"| {row['data']} | {row['expression']} | {row['purpose']} |" for row in mappings)
+    if target.get("implementationConstraints"):
+        lines.extend(["", "视觉实现边界：", markdown_list(target.get("implementationConstraints"))])
+    return "\n".join(lines)
+
+
 def markdown_coding_guide(guide, mode="overview"):
     guide = guide or {}
     if mode == "overview":
@@ -254,6 +284,9 @@ def markdown_coding_guide(guide, mode="overview"):
     rules = guide.get("implementationRules") or []
     if rules:
         parts.extend(["#### 页面实现规则", markdown_list(rules)])
+    visual_rules = guide.get("visualImplementationRules") or []
+    if visual_rules:
+        parts.extend(["#### 视觉实现规则", markdown_list(visual_rules)])
     parts.append("### 页面级 AI Coding指导")
     parts.append(markdown_table(normalized, [("id", "编号"), ("name", "开发对象"), ("mode", "开发方式"), ("mapping", "复用与代码映射"), ("requirements", "实现要求"), ("acceptance", "完成判定")]))
     mc = guide.get("mockContract") or {}
@@ -480,9 +513,278 @@ def markdown_template_contract(page):
     return "\n".join(lines)
 
 
+EXISTING_CHANGE_STATEMENT = "本页为已有页面增量修改，只实现本次新增/修改项；未列入变更范围的结构、字段、交互、样式和数据逻辑保持原样。"
+
+
+def _existing_change_scope(page):
+    if str(page.get("changeMode") or "").strip() != "modify-existing":
+        return None
+    scope = page.get("changeScope")
+    return scope if isinstance(scope, dict) else {}
+
+
+def _scope_values(scope, key):
+    value = scope.get(key) or []
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()]
+
+
+def _requirement_coverage(data):
+    """读取需求项落位清单，位置兼容校验器的迁移口径。"""
+    if isinstance(data.get("requirementCoverage"), list):
+        return data.get("requirementCoverage")
+    model = data.get("requirementUnderstanding")
+    if isinstance(model, dict) and isinstance(model.get("requirementCoverage"), list):
+        return model.get("requirementCoverage")
+    context = data.get("designContext")
+    if isinstance(context, dict) and isinstance(context.get("requirementCoverage"), list):
+        return context.get("requirementCoverage")
+    return []
+
+
+REQUIREMENT_COVERAGE_COLUMNS = [
+    ("id", "需求项"),
+    ("requirement", "需求语义"),
+    ("surfaceType", "目标表面"),
+    ("deliveryMode", "交付方式"),
+    ("targetPageId", "目标页面"),
+    ("targetSectionId", "目标区块/组件"),
+    ("existingPageIdentityRef", "既有页面身份"),
+    ("landingRefs", "设计落点"),
+    ("reason", "落位理由"),
+]
+
+
+def _coverage_rows(data):
+    rows = []
+    for item in _requirement_coverage(data):
+        if not isinstance(item, dict):
+            continue
+        row = dict(item)
+        for key in ("landingRefs", "taskRefs"):
+            if isinstance(row.get(key), list):
+                row[key] = "；".join(str(value) for value in row[key])
+        rows.append(row)
+    return rows
+
+
+def render_requirement_coverage(data):
+    rows = _coverage_rows(data)
+    if not rows:
+        return ""
+    return f'''<div class="card"><h2>需求项落位清单</h2>
+      <p class="muted">每条需求交付项必须绑定目标表面、交付方式和页面/区块落点。Coding 阶段以此清单判断新增页面、已有页面增量和仅数据状态变体。</p>
+      {table_html(rows, REQUIREMENT_COVERAGE_COLUMNS)}
+      </div>'''
+
+
+def markdown_requirement_coverage(data):
+    rows = _coverage_rows(data)
+    if not rows:
+        return ""
+    return "### 需求项落位清单\n\n" + markdown_table(rows, REQUIREMENT_COVERAGE_COLUMNS) + "\n\n" + (
+        "Coding 阶段必须先读取本清单：`data-only` 只允许在既有页面中增加数据/状态变体，"
+        "`modify-existing` 必须绑定既有页面身份，不能把已有页面重新创建为新页面。"
+    )
+
+
+def _theme_design_context(data):
+    context = data.get("designContext")
+    context = context if isinstance(context, dict) else {}
+    resolution = context.get("themeResolution")
+    resolution = resolution if isinstance(resolution, dict) else {}
+    contracts = context.get("themeContracts")
+    contracts = contracts if isinstance(contracts, list) else []
+    return resolution, contracts
+
+
+def _theme_display_rows(data):
+    resolution, contracts = _theme_design_context(data)
+    catalog_types = {}
+    empty_catalog_rows = []
+    for catalog in resolution.get("catalogs") or []:
+        if isinstance(catalog, dict):
+            skill_id = str(catalog.get("skillId") or "")
+            skill_type = str(catalog.get("skillType") or "")
+            catalog_types[skill_id] = skill_type
+            themes = catalog.get("themes") if isinstance(catalog.get("themes"), list) else []
+            if not themes:
+                empty_catalog_rows.append({
+                    "source": f"{skill_id} ({skill_type})".strip(),
+                    "themeId": "-",
+                    "decision": "not-applicable",
+                    "reason": catalog.get("noThemeCapabilityReason", ""),
+                    "evidenceRef": catalog.get("indexRef", ""),
+                    "resolution": "无 Theme 能力",
+                })
+    sweep_rows = list(empty_catalog_rows)
+    for item in resolution.get("sweep") or []:
+        if not isinstance(item, dict):
+            continue
+        skill_id = str(item.get("skillId") or "")
+        sweep_rows.append({
+            "source": f"{skill_id} ({catalog_types.get(skill_id, '')})".strip(),
+            "themeId": item.get("themeId", ""),
+            "decision": item.get("decision", ""),
+            "reason": item.get("reason", ""),
+            "evidenceRef": item.get("evidenceRef", ""),
+            "resolution": (f"overridden by {item.get('overriddenBy')}"
+                           if item.get("disposition") == "overridden" else item.get("disposition", "")),
+        })
+    effective_rows = []
+    for item in resolution.get("effectiveThemes") or []:
+        if not isinstance(item, dict):
+            continue
+        effective_rows.append({
+            "source": f"{item.get('sourceSkillId', '')} ({item.get('sourceType', '')})",
+            "themeId": item.get("themeId", ""),
+            "relation": item.get("relation", ""),
+            "contractRef": item.get("contractRef", ""),
+        })
+    contract_rows = []
+    for item in contracts:
+        if not isinstance(item, dict):
+            continue
+        condition = str(item.get("condition") or "")
+        if item.get("conditionResult"):
+            condition = f"{condition} -> {item.get('conditionResult')}" if condition else str(item.get("conditionResult"))
+        contract_rows.append({
+            "contractId": item.get("contractId", ""),
+            "source": f"{item.get('sourceSkillId', '')} / {item.get('themeId', '')}",
+            "layer": item.get("layer", ""),
+            "strength": item.get("strength", ""),
+            "requirement": item.get("requirement", ""),
+            "condition": condition,
+            "disposition": item.get("disposition", ""),
+            "landingRefs": "；".join(str(value) for value in (item.get("landingRefs") or [])),
+            "reason": item.get("reason", ""),
+            "sourceRef": item.get("sourceRef", ""),
+        })
+    return resolution, sweep_rows, effective_rows, contract_rows
+
+
+THEME_SWEEP_COLUMNS = [
+    ("source", "Design Skill"), ("themeId", "主题"), ("decision", "命中判断"),
+    ("reason", "判断理由"), ("resolution", "来源解析"), ("evidenceRef", "主题依据"),
+]
+THEME_EFFECTIVE_COLUMNS = [
+    ("source", "最终来源"), ("themeId", "有效主题"), ("relation", "关系"), ("contractRef", "契约依据"),
+]
+THEME_CONTRACT_COLUMNS = [
+    ("contractId", "契约ID"), ("source", "来源主题"), ("layer", "约束层级"),
+    ("strength", "强度"), ("requirement", "主题要求"), ("condition", "适用条件"),
+    ("disposition", "处理结果"), ("landingRefs", "设计/Coding落点"),
+    ("reason", "调整或排除原因"), ("sourceRef", "原文依据"),
+]
+
+
+def render_theme_resolution(data):
+    resolution, sweep_rows, effective_rows, contract_rows = _theme_display_rows(data)
+    if not resolution:
+        return ""
+    return f'''<div class="card"><h2>Design Skill 主题设计对账</h2>
+      <p class="muted">先按已加载的 Common Design / Product Design 主题目录逐项判断，再按 inherit / extend / override 得出有效主题。locked / required / conditional / prohibited 契约是页面设计和 Coding 的强制输入。</p>
+      <h3>主题扫描</h3>{table_html(sweep_rows, THEME_SWEEP_COLUMNS)}
+      <h3>最终有效主题</h3>{table_html(effective_rows, THEME_EFFECTIVE_COLUMNS)}
+      <h3>主题契约与落点</h3>{table_html(contract_rows, THEME_CONTRACT_COLUMNS)}
+      </div>'''
+
+
+def markdown_theme_resolution(data):
+    resolution, sweep_rows, effective_rows, contract_rows = _theme_display_rows(data)
+    if not resolution:
+        return ""
+    return "\n\n".join([
+        "### Design Skill 主题设计对账",
+        "主题契约是页面总览、逐页设计和 Coding 的上游约束；`locked` 事项不得在下游重新选型。",
+        "#### 主题扫描\n\n" + markdown_table(sweep_rows, THEME_SWEEP_COLUMNS),
+        "#### 最终有效主题\n\n" + markdown_table(effective_rows, THEME_EFFECTIVE_COLUMNS),
+        "#### 主题契约与落点\n\n" + markdown_table(contract_rows, THEME_CONTRACT_COLUMNS),
+    ])
+
+
+def _existing_page_identity(page):
+    identity = page.get("existingPageIdentity")
+    if isinstance(identity, dict):
+        return identity
+    ref = str(page.get("existingPageIdentityRef") or "").strip()
+    if ref:
+        return {"existingPageIdentityRef": ref}
+    return {}
+
+
+def render_existing_page_identity(page):
+    if str(page.get("changeMode") or "").strip() != "modify-existing" and str(page.get("deliveryMode") or "").strip().lower() != "data-only":
+        return ""
+    identity = _existing_page_identity(page)
+    if not identity:
+        return '<div class="identity-boundary"><strong>既有页面身份</strong><p class="wireframe-warning">缺失：Coding 前必须先在 Demo 代码中定位并核验页面身份。</p></div>'
+    evidence = identity.get("evidence") if isinstance(identity.get("evidence"), dict) else identity
+    rows = [{
+        "targetPageId": identity.get("targetPageId") or identity.get("pageId") or page.get("id", ""),
+        "identityRef": identity.get("existingPageIdentityRef") or page.get("existingPageIdentityRef", ""),
+        "navPath": " / ".join(str(x) for x in (evidence.get("navPath") or [])) if isinstance(evidence, dict) else "",
+        "route": (evidence.get("route") or evidence.get("menu") or evidence.get("menuPath") or "") if isinstance(evidence, dict) else "",
+        "title": evidence.get("title", "") if isinstance(evidence, dict) else "",
+        "codeRefs": "；".join(str(x) for x in (evidence.get("codeRefs") or [])) if isinstance(evidence, dict) else "",
+        "matchedBy": "、".join(str(x) for x in (evidence.get("matchedBy") or [])) if isinstance(evidence, dict) else "",
+    }]
+    cols = [("targetPageId", "目标页面ID"), ("identityRef", "身份引用"), ("navPath", "导航路径"), ("route", "路由/菜单"), ("title", "标题"), ("codeRefs", "代码证据"), ("matchedBy", "命中依据")]
+    return '<div class="identity-boundary"><strong>既有页面身份（先定位再编码）</strong>' + table_html(rows, cols) + '</div>'
+
+
+def markdown_existing_page_identity(page):
+    if str(page.get("changeMode") or "").strip() != "modify-existing" and str(page.get("deliveryMode") or "").strip().lower() != "data-only":
+        return ""
+    identity = _existing_page_identity(page)
+    if not identity:
+        return "### 既有页面身份（先定位再编码）\n\n> 缺失：必须先在 Demo 代码中定位并核验页面身份，不能创建同名新页面。"
+    evidence = identity.get("evidence") if isinstance(identity.get("evidence"), dict) else identity
+    row = {
+        "targetPageId": identity.get("targetPageId") or identity.get("pageId") or page.get("id", ""),
+        "identityRef": identity.get("existingPageIdentityRef") or page.get("existingPageIdentityRef", ""),
+        "navPath": " / ".join(str(x) for x in (evidence.get("navPath") or [])) if isinstance(evidence, dict) else "",
+        "route": (evidence.get("route") or evidence.get("menu") or evidence.get("menuPath") or "") if isinstance(evidence, dict) else "",
+        "title": evidence.get("title", "") if isinstance(evidence, dict) else "",
+        "codeRefs": "；".join(str(x) for x in (evidence.get("codeRefs") or [])) if isinstance(evidence, dict) else "",
+        "matchedBy": "、".join(str(x) for x in (evidence.get("matchedBy") or [])) if isinstance(evidence, dict) else "",
+    }
+    return "### 既有页面身份（先定位再编码）\n\n" + markdown_table([row], [("targetPageId", "目标页面ID"), ("identityRef", "身份引用"), ("navPath", "导航路径"), ("route", "路由/菜单"), ("title", "标题"), ("codeRefs", "代码证据"), ("matchedBy", "命中依据")])
+
+
+def markdown_existing_change_boundary(page, coding=False):
+    scope = _existing_change_scope(page)
+    if scope is None:
+        return ""
+    title = "#### 已有页面增量修改编码边界" if coding else "#### 已有页面增量修改边界"
+    lines = [title]
+    if not coding:
+        if str(page.get("deliveryMode") or "").strip().lower() == "data-only":
+            lines.append("本页为已有页面数据/状态变体，仅增加数据、状态枚举、数据映射或已有组件条件分支；UI/结构/布局保持不变。")
+        else:
+            lines.append(EXISTING_CHANGE_STATEMENT)
+    if page.get("deliveryMode"):
+        lines.append(f"- 交付方式：{page.get('deliveryMode')}")
+    for key, label in (("preserve", "保留不改"), ("add", "本次新增"), ("modify", "本次修改"),
+                       ("remove", "本次删除"), ("dataVariants", "数据/状态变体"), ("placementNotes", "位置关系")):
+        values = _scope_values(scope, key)
+        if values:
+            lines.append(f"- {label}：{'；'.join(values)}")
+    return "\n".join(lines)
+
+
 def markdown_page(page, inherited_nav=None):
     nav = page_navigation(page, inherited_nav)
     lines = [f"## {page_label(page)}", "", f"- 页面目标：{page.get('purpose', '')}", f"- 页面类型：{page.get('type', '')}", f"- 页面布局：{page.get('layout', '')}", "", "### 导航位置", markdown_table([nav], [("primary", "一级导航"), ("secondary", "二级导航"), ("tertiary", "三级导航"), ("tab", "Tab页面")])]
+    identity_md = markdown_existing_page_identity(page)
+    if identity_md:
+        lines.extend(["", identity_md])
+    page_visual_target = next((item for item in _visual_design_targets(page)
+                               if str(item.get("sectionId") or "").strip().lower() == "page"
+                               and str(item.get("mode") or "").strip().lower() == "enhanced"), None)
+    if page_visual_target:
+        lines.extend(["", "### 页面视觉模式", "局部区块或整页视觉增强由 AI 在信息设计完成后推导；结构、字段、状态和操作仍以页面模板及区块说明为准。", markdown_visual_design(page_visual_target, "整页视觉呈现")])
     restore = page.get("restoreRequirement") or page.get("pageTypeRestoreRequirement")
     if restore:
         lines.extend(["", "### 页面类型还原要求", markdown_restore_requirement(restore)])
@@ -497,8 +799,18 @@ def markdown_page(page, inherited_nav=None):
     elif wireframe:
         lines.extend(["", "### Wireframe / ASCII 线框图", "```text", str(wireframe), "```"])
     lines.extend(["", "### 页面内容区块"])
-    for block in page.get("sections", []):
+    change_boundary = markdown_existing_change_boundary(page)
+    if change_boundary:
+        lines.extend([change_boundary, ""])
+    for index, block in enumerate(page.get("sections", [])):
         lines.extend([f"#### {block.get('title', '未命名区块')}", str(block.get('description', ''))])
+        summary_card_md = markdown_detail_summary_card(block)
+        if summary_card_md:
+            lines.extend(["", summary_card_md])
+        block_visual_target = _visual_target_for_block(page, block, index)
+        visual_md = markdown_visual_design(block_visual_target)
+        if visual_md:
+            lines.extend(["", visual_md])
         for key, label in [("toolbar", "工具栏/筛选搜索"), ("displayRules", "展示形式与取值范围"), ("interactionNotes", "交互、反馈与状态说明"), ("validationRules", "校验、联动与边界状态")]:
             if block.get(key):
                 lines.extend([f"**{label}**", markdown_list(block.get(key))])
@@ -518,14 +830,19 @@ def markdown_page(page, inherited_nav=None):
     contract_md = markdown_template_contract(page)
     if contract_md:
         lines.extend(["", contract_md])
+    coding_boundary = markdown_existing_change_boundary(page, coding=True)
+    if coding_boundary:
+        lines.extend(["", coding_boundary])
     lines.extend(["", markdown_coding_guide(page.get("codingGuide", {}), mode="page")])
     return "\n\n".join(lines)
 
 
 def render_markdown_source(data, pages):
     overview = data.get("overview", {})
-    page_cols = [("module", "业务模块"), ("id", "页面ID"), ("name", "页面名称"), ("type", "页面类型"), ("purpose", "页面用途"), ("entry", "入口方式"), ("interaction", "关键交互"), ("designSource", "设计来源"), ("codingMode", "编码方式")]
-    sections = [("overview", f"# {data.get('title', '需求设计说明书')}\n\n## 概览\n\n### 需求概括\n{overview.get('summary', '')}\n\n### 页面总览表\n{markdown_table(overview.get('pageOverview', []), page_cols)}\n\n{markdown_coding_guide(data.get('codingGuide', {}), mode='overview')}")]
+    page_cols = [("module", "业务模块"), ("id", "页面ID"), ("name", "页面名称"), ("type", "页面类型"), ("navigationPath", "导航路径"), ("changeMode", "变更方式"), ("deliveryMode", "交付方式"), ("changeSummary", "本次修改"), ("purpose", "页面用途"), ("entry", "入口方式"), ("interaction", "关键交互"), ("designSource", "设计来源"), ("codingMode", "编码方式")]
+    theme_md = markdown_theme_resolution(data)
+    coverage_md = markdown_requirement_coverage(data)
+    sections = [("overview", f"# {data.get('title', '需求设计说明书')}\n\n## 概览\n\n### 需求概括\n{overview.get('summary', '')}\n\n{theme_md}\n\n### 页面总览表\n{markdown_table(overview.get('pageOverview', []), page_cols)}\n\n{coverage_md}\n\n{markdown_coding_guide(data.get('codingGuide', {}), mode='overview')}")]
     for page, inherited_nav in pages:
         base = "page-" + slug(page.get("id", ""))
         sections.append((base, markdown_page(page, inherited_nav)))
@@ -587,13 +904,15 @@ def render_entry_points(data):
 
 def render_overview(data):
     overview = data.get("overview", {})
-    page_cols = [("module", "业务模块"), ("id", "页面ID"), ("name", "页面名称"), ("type", "页面类型"), ("purpose", "页面用途"), ("entry", "入口方式"), ("interaction", "关键交互"), ("designSource", "设计来源"), ("codingMode", "编码方式")]
+    page_cols = [("module", "业务模块"), ("id", "页面ID"), ("name", "页面名称"), ("type", "页面类型"), ("navigationPath", "导航路径"), ("changeMode", "变更方式"), ("deliveryMode", "交付方式"), ("changeSummary", "本次修改"), ("purpose", "页面用途"), ("entry", "入口方式"), ("interaction", "关键交互"), ("designSource", "设计来源"), ("codingMode", "编码方式")]
     return f"""
     <section class="page" id="overview">
       <h1>{esc(data.get('title', '需求设计说明书'))}</h1>
       <div class="card"><h2>需求概括</h2><p>{esc(overview.get('summary', ''))}</p></div>
       <div class="card"><h2>导航结构</h2>{render_tree(data.get('navigation', []))}</div>
+      {render_theme_resolution(data)}
       <div class="card"><h2>页面总览表</h2>{table_html(overview.get('pageOverview', []), page_cols)}</div>
+      {render_requirement_coverage(data)}
       {render_entry_points(data)}
       <div class="card"><h2>总结性AI Coding指导</h2>{render_coding_summary(data.get('codingGuide', {}))}</div>
     </section>
@@ -664,6 +983,132 @@ def render_overview_block_detail(block):
     return "".join(details)
 
 
+DETAIL_SUMMARY_CARD_COLUMNS = [
+    ("component", "卡片组件"),
+    ("icon", "左侧图标"),
+    ("title", "对象名称标题"),
+    ("tags", "标题属性标签"),
+    ("supportingFields", "辅助信息"),
+    ("actionPlacement", "操作位置"),
+    ("sourceRef", "结构来源"),
+]
+
+
+def detail_summary_card_row(block):
+    """把区块级 detailSummaryCard 归一为说明书中的单行结构契约。"""
+    card = block.get("detailSummaryCard") if isinstance(block, dict) else None
+    if not isinstance(card, dict):
+        return None
+    icon = card.get("icon")
+    title = card.get("title")
+    icon_field = icon.get("field") if isinstance(icon, dict) else card.get("iconField") or icon
+    title_field = title.get("field") if isinstance(title, dict) else card.get("titleField") or title
+    tags = title.get("tags") if isinstance(title, dict) else card.get("titleTags")
+    supporting = card.get("supportingFields") or []
+    if not isinstance(supporting, list):
+        supporting = [supporting]
+    return {
+        "component": card.get("component") or "",
+        "icon": icon_field or "",
+        "title": title_field or "",
+        "tags": "、".join(str(item) for item in (tags or [])) if isinstance(tags, list) else str(tags or ""),
+        "supportingFields": "、".join(str(item.get("name") if isinstance(item, dict) else item) for item in supporting),
+        "actionPlacement": card.get("actionPlacement") or "",
+        "sourceRef": card.get("sourceRef") or "",
+    }
+
+
+def markdown_detail_summary_card(block):
+    row = detail_summary_card_row(block)
+    if not row:
+        return ""
+    return "**单对象详情概览卡片结构**\n\n" + markdown_table([row], DETAIL_SUMMARY_CARD_COLUMNS)
+
+
+def render_detail_summary_card(block):
+    row = detail_summary_card_row(block)
+    if not row:
+        return ""
+    return optional_table_block("单对象详情概览卡片结构", [row], DETAIL_SUMMARY_CARD_COLUMNS)
+
+
+def _visual_design_targets(page):
+    """归一化页面级/区块级视觉增强声明，供 Markdown 与预览共用。"""
+    targets = []
+    visual = page.get("visualDesign")
+    if isinstance(visual, dict):
+        declared = visual.get("targets")
+        if isinstance(declared, list):
+            inherited_mode = visual.get("mode") or visual.get("defaultMode") or "standard"
+            for item in declared:
+                if not isinstance(item, dict):
+                    continue
+                normalized = dict(item)
+                normalized.setdefault("mode", inherited_mode)
+                targets.append(normalized)
+        elif visual.get("mode"):
+            item = dict(visual)
+            item.setdefault("sectionId", "page")
+            targets.append(item)
+    for index, block in enumerate(page.get("sections") or []):
+        if not isinstance(block, dict) or not isinstance(block.get("visualDesign"), dict):
+            continue
+        item = dict(block.get("visualDesign") or {})
+        item.setdefault("sectionId", block.get("id") or block.get("title") or block.get("type") or f"section-{index}")
+        targets.append(item)
+    return targets
+
+
+def _visual_target_for_block(page, block, index):
+    keys = {str(block.get("id") or "").strip(), str(block.get("title") or "").strip(),
+            str(block.get("type") or "").strip(), f"section-{index}"} - {""}
+    for target in _visual_design_targets(page):
+        sid = str(target.get("sectionId") or "").strip()
+        if sid in keys:
+            return target
+    return None
+
+
+def _page_visual_mode_label(page):
+    targets = [item for item in _visual_design_targets(page)
+               if str(item.get("mode") or "").strip().lower() == "enhanced"]
+    if not targets:
+        return "标准模式（standard）"
+    if any(str(item.get("sectionId") or "").strip().lower() == "page" for item in targets):
+        return "整页视觉增强（enhanced）"
+    return "局部视觉增强（enhanced）"
+
+
+def render_visual_design(target, heading="视觉呈现"):
+    """渲染 AI 基于信息设计推导出的视觉方案；不把视觉方案强制为固定模板。"""
+    if not isinstance(target, dict) or str(target.get("mode") or "").strip().lower() != "enhanced":
+        return ""
+    parts = [f'<div class="visual-design"><strong>{esc(heading)}</strong>']
+    meta = []
+    for key, label in (("reason", "设计理由"), ("visualIntent", "视觉目标"), ("visualTone", "视觉基调")):
+        if target.get(key):
+            meta.append({"key": label, "value": target.get(key)})
+    if meta:
+        parts.append(table_html(meta, [("key", "项目"), ("value", "说明")]))
+    traits = target.get("informationTraits") or []
+    expressions = target.get("selectedExpression") or []
+    if traits:
+        parts.append(f"<p><strong>信息特征：</strong>{esc('、'.join(str(x) for x in traits))}</p>")
+    if expressions:
+        parts.append(f"<p><strong>推荐表达方式：</strong>{esc('、'.join(str(x) for x in expressions))}</p>")
+    mappings = []
+    for item in target.get("dataMapping") or []:
+        if isinstance(item, dict):
+            mappings.append({"data": item.get("data", ""), "expression": item.get("expression", ""), "purpose": item.get("purpose", "")})
+    if mappings:
+        parts.append(table_html(mappings, [("data", "业务数据"), ("expression", "视觉表达"), ("purpose", "业务目的")]))
+    constraints = target.get("implementationConstraints") or []
+    if constraints:
+        parts.append(optional_list_block("视觉实现边界", constraints))
+    parts.append("</div>")
+    return "".join(parts)
+
+
 def render_block_detail(block):
     details = []
     block_type = str(block.get("type") or block.get("title") or "")
@@ -677,6 +1122,10 @@ def render_block_detail(block):
     overview_html = render_overview_block_detail(block)
     if overview_html:
         details.append(overview_html)
+
+    summary_card_html = render_detail_summary_card(block)
+    if summary_card_html:
+        details.append(summary_card_html)
 
     filter_mode = block.get("filterMode") or block.get("filterType")
     filter_source = block.get("filterSource")
@@ -776,9 +1225,13 @@ def render_template_contract(page):
 def render_page_coding(page):
     guide = page.get("codingGuide", {})
     contract_html = render_template_contract(page)
+    identity_html = render_existing_page_identity(page)
+    boundary_html = render_existing_change_boundary(page, coding=True)
     if not guide:
-        return contract_html + "<p class=\"muted\">暂无页面级Coding指导</p>"
-    return contract_html + render_coding_summary(guide, mode="page")
+        return contract_html + identity_html + boundary_html + "<p class=\"muted\">暂无页面级Coding指导</p>"
+    guide_with_page = dict(guide)
+    guide_with_page["_page"] = page
+    return contract_html + identity_html + boundary_html + render_coding_summary(guide_with_page, mode="page")
 
 
 def page_navigation(page, inherited_nav=None):
@@ -848,6 +1301,22 @@ def render_navigation_table(page, inherited_nav=None):
     }]
     columns = [("primary", "一级导航"), ("secondary", "二级导航"), ("tertiary", "三级导航"), ("tab", "Tab页面")]
     return table_html(rows, columns)
+
+
+def render_existing_change_boundary(page, coding=False):
+    scope = _existing_change_scope(page)
+    if scope is None:
+        return ""
+    title = "增量修改编码边界" if coding else "已有页面增量修改边界"
+    rows = []
+    for key, label in (("preserve", "保留不改"), ("add", "本次新增"), ("modify", "本次修改"),
+                       ("remove", "本次删除"), ("placementNotes", "位置关系")):
+        values = _scope_values(scope, key)
+        if values:
+            rows.append({"kind": label, "content": "；".join(values)})
+    table = table_html(rows, [("kind", "范围类型"), ("content", "内容")]) if rows else ""
+    statement = "" if coding else f'<p>{esc(EXISTING_CHANGE_STATEMENT)}</p>'
+    return f'<div class="change-boundary"><h3>{esc(title)}</h3>{statement}{table}</div>'
 
 
 def render_restore_requirement(page):
@@ -927,20 +1396,26 @@ def render_wireframe(page):
 
 def render_page(page, inherited_nav=None):
     sections = []
-    for block in page.get("sections", []):
+    for index, block in enumerate(page.get("sections", [])):
+        block_visual = render_visual_design(_visual_target_for_block(page, block, index))
         sections.append(f"""
         <div class="section-block">
           <h3>{esc(block.get('title', '未命名区块'))}</h3>
           <p>{esc(block.get('description', ''))}</p>
           {render_block_detail(block)}
+          {block_visual}
         </div>
         """)
+    page_visual = next((item for item in _visual_design_targets(page)
+                        if str(item.get("sectionId") or "").strip().lower() == "page"
+                        and str(item.get("mode") or "").strip().lower() == "enhanced"), None)
+    page_visual_html = render_visual_design(page_visual, "整页视觉呈现")
     return f"""
     <section class="page" id="page-{esc(slug(page.get('id', 'page')))}">
       <h1>{esc(page_label(page))}</h1>
-      <div class="card"><h2>页面基础信息</h2><dl class="meta-list"><dt>页面目标</dt><dd>{esc(page.get('purpose', ''))}</dd><dt>页面类型</dt><dd>{esc(page.get('type', ''))}</dd><dt>页面布局</dt><dd>{esc(page.get('layout', ''))}</dd></dl>{render_navigation_table(page, inherited_nav)}{render_restore_requirement(page)}</div>
+      <div class="card"><h2>页面基础信息</h2><dl class="meta-list"><dt>页面目标</dt><dd>{esc(page.get('purpose', ''))}</dd><dt>页面类型</dt><dd>{esc(page.get('type', ''))}</dd><dt>页面布局</dt><dd>{esc(page.get('layout', ''))}</dd><dt>视觉模式</dt><dd>{esc(_page_visual_mode_label(page))}</dd></dl>{render_navigation_table(page, inherited_nav)}{render_existing_page_identity(page)}{render_restore_requirement(page)}</div>
       {render_wireframe(page)}
-      <div class="card"><h2>页面内容区块</h2>{''.join(sections)}</div>
+      <div class="card"><h2>页面内容区块</h2>{render_existing_change_boundary(page)}{page_visual_html}{''.join(sections)}</div>
       <div class="card"><h2>底部操作</h2>{render_footer_actions(page)}</div>
       <div class="card"><h2>页面级AI Coding指导</h2>{render_page_coding(page)}</div>
     </section>

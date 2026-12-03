@@ -106,7 +106,14 @@ RULES = [
     {"ruleId": "RULE-71", "errorCode": "ACTION_COLUMN_OVERFLOW", "name": "表格行内操作收纳检验（条件式，页面含表格区块时启用）：表格区块行内操作数量超过收纳阈值（默认 3，区块/页面 actionColumnLimit 可覆盖）且未声明收纳时给 ACTION_COLUMN_OVERFLOW（warning，提醒按已读取的 Common Design 表格规范将超出部分收纳进「更多」，本 Skill 不内置规范真值数值，阈值仅为通用提醒口径）；行内操作来源优先 rowActions 数组，其次 actions[].scope=row 的项，两者均未声明时以区块 actions 总数启发判定并提示区分 scope；区块 actionOverflow=true 或 description/interactionNotes/ascii 已含「更多」收纳痕迹豁免", "check": "check_action_column_overflow", "source": "references/01-workflow/04-demo-output-spec.md 11.36 表格行内操作收纳检验（RULE-71）/ references/01-workflow/01-output-templates.md 行内操作契约", "tests": "test_action_overflow_warns, test_action_overflow_within_limit_passes, test_action_overflow_declared_passes, test_action_overflow_more_mark_passes, test_action_overflow_row_scope_counts, test_action_overflow_limit_override, test_action_overflow_ambiguous_actions_hint"},
     {"ruleId": "RULE-72", "errorCode": "INVALID_COLUMN_ATTR / COLUMN_ORDER_CONFLICT", "name": "表格列属性校验（tableFields 声明 order/columnVisible/columnFixed 时启用）：CD/PD 表格规范明确登记了列展示顺序、默认显示/隐藏、固定到列首/列尾要求时，字段补填 order（数字）/columnVisible（show|hidden）/columnFixed（left|right），HTML/Markdown 表格字段表以独立「列属性」列聚合展示，本 Skill 不内置规则、禁止编造，未要求的列不写；columnVisible 非 show/hidden、columnFixed 非 left/right 或 order 非非负数字给 INVALID_COLUMN_ATTR（warning，非法值等于没登记）；同区块多列声明相同 order 给 COLUMN_ORDER_CONFLICT（warning，顺序登记冲突）", "check": "check_table_column_attrs", "source": "references/01-workflow/04-demo-output-spec.md 11.38 表格列属性承载（RULE-72）/ references/01-workflow/01-output-templates.md 表格字段契约", "tests": "test_table_column_attrs_passes, test_table_column_attrs_invalid_warns, test_table_column_attrs_order_conflict_warns, test_table_column_attrs_absent_skips"},
     {"ruleId": "RULE-73", "errorCode": "COMPONENT_VARIANT_COVER_MISSING / COMPONENT_VARIANT_COVER_UNEXPECTED / COMPONENT_VARIANT_COVER_INVALID", "name": "组件编号覆盖对账（条件式，页面或顶层声明 componentVariantCoverage 时启用）：读取 Common Design / Product Design 组件映射后按本页实际用到的组件登记编号覆盖声明（键=组件名，值=映射表中登记了变体编号的形态名数组，空数组=该组件无编号登记，如 {「IxTag」: [「深色标签」], 「IxButton」: []}），校验器对每个已选形态 iduxComponentForm 的字段做存在性对账（不依赖判定文本是否提及编号）：选用形态（两段式按子串匹配）在清单内但 iduxComponentVariantId 未填给 COMPONENT_VARIANT_COVER_MISSING（warning，存在性判定编号遗漏，堵住「没查编号->静默遗漏」）；选用形态不在清单内（声明无编号）却填了编号给 COMPONENT_VARIANT_COVER_UNEXPECTED（warning，与覆盖声明矛盾）；coverage 结构非法给 COMPONENT_VARIANT_COVER_INVALID（warning，防拼错静默失效）；未声明 coverage 的页面不触发本规则，回退 RULE-54 既有启发式 COMPONENT_VARIANT_MISSING；清单真值以组件映射表实际登记为准，本 Skill 不内置哪些形态有编号", "check": "check_component_variant_coverage", "source": "references/01-workflow/04-demo-output-spec.md 11.40 组件编号覆盖对账（RULE-73）/ references/01-workflow/01-output-templates.md 组件编号覆盖声明", "tests": "test_cover_missing_warns, test_cover_two_part_form_matched, test_declared_without_variant_passes, test_cover_unexpected_warns, test_absent_skips, test_invalid_coverage_warns"},
+    {"ruleId": "RULE-74", "errorCode": "EXISTING_CHANGE_SCOPE_INVALID / EXISTING_CHANGE_PLACEMENT_MISSING / EXISTING_CHANGE_CODING_BOUNDARY_MISSING / EXISTING_CHANGE_WIREFRAME_MARKER_MISSING / EXISTING_CHANGE_ITEM_NOT_DRAWN", "name": "已有页面增量修改边界闭环（条件式，页面 changeMode=modify-existing 时启用）：changeScope 区分 preserve/add/modify/remove/placementNotes；页面级 Coding 明确只做本次增量且未列入范围保持原样；线框保留真实容器骨架，以统一标记区分未变、新增、修改区域，并逐项绘制 add/modify 名称", "check": "check_existing_page_change_boundary", "source": "references/01-workflow/04-demo-output-spec.md 11.41 已有页面增量修改边界闭环（RULE-74）", "tests": "test_existing_change_boundary_passes, test_existing_change_scope_invalid_fails, test_existing_change_coding_boundary_missing_fails, test_existing_change_wireframe_marker_missing_fails, test_existing_change_item_not_drawn_fails, test_existing_change_placement_missing_fails, test_existing_change_absent_skips"},
     {"ruleId": "RULE-69", "errorCode": "OVERVIEW_STYLE_INVALID / OVERVIEW_STYLE_MISSING / OVERVIEW_CHART_STYLE_NOT_DRAWN / OVERVIEW_METRIC_COMPONENT_MISSING", "name": "概览区形态还原闭环（条件式，页面 templateId 命中注册表含 overviewVariants 的模板或 regions 含 overview 区域时启用）：概览表格页与概览左树表格页的概览区在 Common Design 中定义了多种形态（数字统计型/饼图/折线图/条形图等），概览区块必须声明 overviewStyle（形态值取注册表 overviewVariants.styles 的 id）与 overviewMetrics（指标数组 name/display/iduxComponent/description），线框图概览区按声明形态绘制可辨识痕迹（统计型=指标名+数字统计卡行，图表=图表占位框+形态标注）——声明非法形态值给 OVERVIEW_STYLE_INVALID（error，形态枚举以精读 CD 模板原文为准，禁止凭经验新增）；启用页面概览区块均未声明形态给 OVERVIEW_STYLE_MISSING（warning，形态信息缺失导致 AI Coding 只能自绘通用卡片）；声明图表形态但 ascii（含 variants）检索不到形态名痕迹给 OVERVIEW_CHART_STYLE_NOT_DRAWN（warning，疑似只写文字未画进线框）；overviewMetrics 项缺 name/iduxComponent/description 给 OVERVIEW_METRIC_COMPONENT_MISSING（warning）；复用业务组件容器页（RULE-59）、wireframeSharedWith 从页面（RULE-62）、PD override 页跳过；overviewStyleExempt（页面级，含 reason）豁免 MISSING", "check": "check_overview_style", "source": "references/01-workflow/04-demo-output-spec.md 11.34 概览区形态还原闭环（RULE-69）/ references/02-template-contracts/common-design-template-registry.json overviewVariants / references/01-workflow/01-output-templates.md 概览区块形态契约", "tests": "test_overview_style_stat_passes, test_overview_style_invalid_fails, test_overview_style_missing_warns, test_overview_style_chart_not_drawn_warns, test_overview_metric_component_missing_warns, test_overview_style_exempt_skips, test_overview_style_non_overview_page_skips, test_overview_style_region_trigger_enabled"},
+    {"ruleId": "RULE-75", "errorCode": "VISUAL_DESIGN_*", "name": "视觉表达推导闭环（条件式，页面或区块声明 visualDesign 且目标 mode=enhanced 时启用）", "check": "check_visual_design", "source": "references/01-workflow/04-demo-output-spec.md 11.42 视觉表达推导闭环（RULE-75）", "tests": "test_visual_design_section_passes, test_visual_design_missing_mapping_fails, test_visual_design_unknown_section_fails, test_visual_design_standard_skips, test_visual_design_preserve_conflict_fails"},
+    {"ruleId": "RULE-76", "errorCode": "DETAIL_SUMMARY_CARD_*", "name": "单对象详情概览卡片结构还原闭环（条件式，模板注册表声明 detailSummaryCard 时启用）", "check": "check_detail_summary_card", "source": "references/01-workflow/04-demo-output-spec.md 11.43 单对象详情概览卡片结构还原闭环（RULE-76）", "tests": "test_detail_summary_card_passes, test_detail_summary_card_contract_missing_fails, test_detail_summary_card_role_missing_fails, test_detail_summary_card_not_drawn_fails, test_detail_summary_card_flattened_fails, test_detail_summary_card_action_position_fails, test_detail_summary_card_variant_missing_fails, test_detail_summary_card_log_detail_skips, test_detail_summary_card_preserved_existing_skips"},
+    {"ruleId": "RULE-77", "errorCode": "REQUIREMENT_COVERAGE_*", "name": "需求项落位闭环（条件式，声明 requirementUnderstanding 时启用）：每个需求交付项必须登记目标表面、交付方式和设计落点；已有页面修改必须进入页面总览并写清菜单路径与修改方式，不能静默变成新页面或游离在表格外", "check": "check_requirement_coverage", "source": "references/01-workflow/04-demo-output-spec.md 11.44 需求项落位闭环（RULE-77）", "tests": "test_requirement_coverage_missing_fails, test_requirement_coverage_target_missing_fails, test_requirement_coverage_existing_overview_fields_missing_fails, test_requirement_coverage_existing_overview_fields_pass, test_requirement_coverage_passes"},
+    {"ruleId": "RULE-78", "errorCode": "EXISTING_PAGE_IDENTITY_*", "name": "既有页面身份契约（条件式，changeMode=modify-existing 或 deliveryMode=data-only 时启用）：页面必须绑定可核验的既有页面身份、路由/菜单/Tab 与代码证据，禁止只靠名称或文件名修改错误页面", "check": "check_existing_page_identity", "source": "references/01-workflow/04-demo-output-spec.md 11.45 既有页面身份契约（RULE-78）", "tests": "test_existing_page_identity_missing_fails, test_existing_page_identity_passes, test_existing_page_identity_target_mismatch_fails"},
+    {"ruleId": "RULE-79", "errorCode": "DATA_ONLY_*", "name": "数据/状态-only 变更闭环（条件式，deliveryMode=data-only 时启用）：只允许复用既有 UI 结构并增加数据或状态变体，不得新增页面结构、容器、视觉区块或全新结构开发", "check": "check_data_only_change", "source": "references/01-workflow/04-demo-output-spec.md 11.46 数据/状态-only 变更闭环（RULE-79）", "tests": "test_data_only_change_passes, test_data_only_requires_variants, test_data_only_structural_item_fails"},
+    {"ruleId": "RULE-80", "errorCode": "THEME_*", "name": "Design Skill 主题契约闭环：加载 Common Design 或匹配 Product Design 后，必须逐项扫描其主题目录，解析 inherit/extend/override，形成有效主题与结构化契约；locked/required/conditional/prohibited 规则必须按来源强度落位，偏离须有用户或需求依据，页面总览只能在主题对账完成后冻结", "check": "check_theme_contracts", "source": "references/01-workflow/04-demo-output-spec.md 11.47 Design Skill 主题契约闭环（RULE-80）", "tests": "test_theme_resolution_missing_fails, test_theme_sweep_incomplete_fails, test_theme_basis_unread_fails, test_product_theme_override_passes, test_product_theme_override_target_invalid_fails, test_locked_theme_contract_not_landed_fails, test_locked_theme_contract_changed_fails, test_theme_forbidden_pattern_fails"},
 ]
 
 # 页面 type（中文）与标准模板的映射：由模板注册表 templates[*].name 派生，
@@ -4318,6 +4325,291 @@ class Validator:
                         elif str(role).strip() not in FIELD_ROLE_LABELS:
                             self._audit_bad_role(pid, f"{fpath}.fieldRole", role)
 
+    # ---- 需求项落位闭环（RULE-77）----
+    def _requirement_coverage(self):
+        """读取需求项落位清单，兼容说明书顶层、需求理解模型和 Design Context 三种位置。
+
+        新产物推荐放在顶层，便于 Coding Skill 先读清单；兼容位置用于迁移旧模板，校验真值不变。
+        """
+        candidates = [
+            (self.data.get("requirementCoverage"), "$.requirementCoverage"),
+            ((self.data.get("requirementUnderstanding") or {}).get("requirementCoverage")
+             if isinstance(self.data.get("requirementUnderstanding"), dict) else None,
+             "$.requirementUnderstanding.requirementCoverage"),
+            ((self.data.get("designContext") or {}).get("requirementCoverage")
+             if isinstance(self.data.get("designContext"), dict) else None,
+             "$.designContext.requirementCoverage"),
+        ]
+        for value, path in candidates:
+            if value is not None:
+                return value, path
+        return None, "$.requirementCoverage"
+
+    def check_requirement_coverage(self):
+        """RULE-77：需求交付项必须逐项登记目标表面、交付方式和落位。"""
+        src_ref = "references/01-workflow/04-demo-output-spec.md 11.44 需求项落位闭环（RULE-77）"
+        model = self.data.get("requirementUnderstanding")
+        if not isinstance(model, dict):
+            return
+        coverage, coverage_path = self._requirement_coverage()
+        if not isinstance(coverage, list) or not coverage:
+            self.add_error("", "REQUIREMENT_COVERAGE_MISSING", "error", coverage_path,
+                           "已声明 requirementUnderstanding，但没有需求项落位清单；可能漏掉需求中补充的页面/区块",
+                           "非空 requirementCoverage 数组，每项登记 surfaceType、deliveryMode、landingRefs",
+                           "缺失/空", source_ref=src_ref,
+                           fix="为主需求及补充需求逐项登记 requirementCoverage，不能只在自然语言中提及页面")
+            return
+
+        allowed_surface = {"new-page", "existing-page", "existing-tab", "existing-section",
+                           "existing-component", "entry-only"}
+        allowed_delivery = {"new-page", "modify-existing", "entry-only", "data-only", "excluded"}
+        pages = {str(page.get("id") or "").strip(): (page, path)
+                 for page, path in self.all_pages if str(page.get("id") or "").strip()}
+        overview_rows = {
+            str(item.get("id") or "").strip(): (item, index)
+            for index, item in enumerate(((self.data.get("overview") or {}).get("pageOverview") or []))
+            if isinstance(item, dict) and str(item.get("id") or "").strip()
+        }
+        coverage_ids = set()
+        for index, item in enumerate(coverage):
+            path = f"{coverage_path}[{index}]"
+            if not isinstance(item, dict):
+                self.add_error("", "REQUIREMENT_COVERAGE_INVALID", "error", path,
+                               "需求项落位条目必须是对象", "对象", str(item), source_ref=src_ref,
+                               fix="按 requirementCoverage 条目契约补充对象")
+                continue
+            cid = str(item.get("id") or "").strip()
+            if not cid:
+                self.add_error("", "REQUIREMENT_COVERAGE_INVALID", "error", f"{path}.id",
+                               "需求项落位条目缺少稳定 id", "非空字符串", "空", source_ref=src_ref,
+                               fix="为每个需求交付项填写稳定 id，例如 REQ-01")
+            elif cid in coverage_ids:
+                self.add_error("", "REQUIREMENT_COVERAGE_DUPLICATE", "error", f"{path}.id",
+                               f"需求项落位 id 重复：{cid}", "id 唯一", cid, source_ref=src_ref,
+                               fix="为不同需求交付项使用不同 id")
+            coverage_ids.add(cid)
+            requirement = str(item.get("requirement") or item.get("description") or "").strip()
+            if not requirement:
+                self.add_error("", "REQUIREMENT_COVERAGE_INVALID", "error", f"{path}.requirement",
+                               "需求项落位条目缺少需求描述", "非空需求描述", "空", source_ref=src_ref,
+                               fix="写出该条需求交付项的原始语义，不要只写页面名称")
+            surface = str(item.get("surfaceType") or "").strip().lower()
+            delivery = str(item.get("deliveryMode") or "").strip().lower()
+            if surface not in allowed_surface:
+                self.add_error("", "REQUIREMENT_COVERAGE_SURFACE_INVALID", "error", f"{path}.surfaceType",
+                               "需求项目标表面不在允许枚举内", sorted(allowed_surface), surface or "空",
+                               source_ref=src_ref, fix="使用 new-page/existing-page/existing-tab/existing-section/existing-component/entry-only")
+            if delivery not in allowed_delivery:
+                self.add_error("", "REQUIREMENT_COVERAGE_DELIVERY_INVALID", "error", f"{path}.deliveryMode",
+                               "需求项交付方式不在允许枚举内", sorted(allowed_delivery), delivery or "空",
+                               source_ref=src_ref, fix="使用 new-page/modify-existing/entry-only/data-only/excluded")
+            landing = item.get("landingRefs")
+            landing = [str(x).strip() for x in landing if str(x).strip()] if isinstance(landing, list) else []
+            if not landing:
+                self.add_error("", "REQUIREMENT_COVERAGE_LANDING_MISSING", "error", f"{path}.landingRefs",
+                               "需求项没有设计落点，Coding 无法知道该需求落在哪个页面/区块",
+                               "非空 landingRefs 数组", str(item.get("landingRefs")), source_ref=src_ref,
+                               fix="填写页面/区块/开发项落点，例如 P001#操作日志区块")
+            target_id = str(item.get("targetPageId") or "").strip()
+            if delivery != "excluded" and not target_id:
+                self.add_error("", "REQUIREMENT_COVERAGE_TARGET_MISSING", "error", f"{path}.targetPageId",
+                               "需求项未绑定目标页面 ID", "targetPageId 指向 pages 中的页面", "空", source_ref=src_ref,
+                               fix="填写实际承载页面的 page.id；已有页面必须绑定既有页面而不是新建同名页")
+            target = pages.get(target_id)
+            if target_id and target is None:
+                self.add_error("", "REQUIREMENT_COVERAGE_TARGET_MISSING", "error", f"{path}.targetPageId",
+                               f"需求项目标页面不存在：{target_id}", "targetPageId 出现在 pages", target_id, source_ref=src_ref,
+                               fix="修正 targetPageId，或先把目标页面作为独立 pages 对象登记")
+            section_id = str(item.get("targetSectionId") or "").strip()
+            if surface in {"existing-tab", "existing-section", "existing-component"} and not section_id:
+                self.add_error("", "REQUIREMENT_COVERAGE_TARGET_MISSING", "error", f"{path}.targetSectionId",
+                               f"目标表面 {surface} 需要明确 tab/区块/组件边界", "非空 targetSectionId", "空", source_ref=src_ref,
+                               fix="填写目标 Tab、区块或组件 id/名称，防止 Coding 误改整个页面")
+            if target and section_id:
+                target_text = self._page_design_text(target[0])
+                if section_id not in target_text:
+                    self.add_error(str(target_id), "REQUIREMENT_COVERAGE_TARGET_MISSING", "error", f"{path}.targetSectionId",
+                                   f"目标区块/组件 {section_id} 未出现在目标页面设计对象中", "目标页面中存在同 id/名称的区块或组件", section_id,
+                                   source_ref=src_ref, fix="把目标区块登记到 sections 或修正 targetSectionId")
+            if target and delivery in {"modify-existing", "data-only"}:
+                if str(target[0].get("changeMode") or "").strip() != "modify-existing":
+                    self.add_error(str(target_id), "REQUIREMENT_COVERAGE_EXISTING_MODE_MISSING", "error", f"{path}.deliveryMode",
+                                   "需求项声明为已有页面交付，但目标页面没有 changeMode=modify-existing",
+                                   "目标页面声明 modify-existing", target[0].get("changeMode") or "缺失", source_ref=src_ref,
+                                   fix="给目标页面补充 changeMode=modify-existing 与 changeScope")
+                overview_match = overview_rows.get(target_id)
+                if overview_match is None:
+                    self.add_error(str(target_id), "REQUIREMENT_COVERAGE_OVERVIEW_MISSING", "error", "$.overview.pageOverview",
+                                   "需要修改的已有页面没有作为独立行进入页面总览，第一阶段说明可能在生成设计说明书时丢失",
+                                   "pageOverview 中存在目标页面行", "缺失", source_ref=src_ref,
+                                   fix="把该已有页面加入页面总览，并填写 navigationPath/changeMode/deliveryMode/changeSummary")
+                else:
+                    overview_item, overview_index = overview_match
+                    overview_path = f"$.overview.pageOverview[{overview_index}]"
+                    navigation_path = overview_item.get("navigationPath")
+                    if isinstance(navigation_path, list):
+                        navigation_path = " / ".join(str(value).strip() for value in navigation_path if str(value).strip())
+                    else:
+                        navigation_path = str(navigation_path or "").strip()
+                    overview_mode = str(overview_item.get("changeMode") or "").strip().lower()
+                    overview_delivery = str(overview_item.get("deliveryMode") or "").strip().lower()
+                    change_summary = str(overview_item.get("changeSummary") or "").strip()
+                    missing_fields = []
+                    if not navigation_path:
+                        missing_fields.append("navigationPath")
+                    if overview_mode != "modify-existing":
+                        missing_fields.append("changeMode=modify-existing")
+                    if overview_delivery != delivery:
+                        missing_fields.append(f"deliveryMode={delivery}")
+                    if not change_summary:
+                        missing_fields.append("changeSummary")
+                    if missing_fields:
+                        self.add_error(str(target_id), "REQUIREMENT_COVERAGE_OVERVIEW_FIELDS_MISSING", "error", overview_path,
+                                       "已有页面修改在页面总览中缺少菜单定位或修改边界，Coding 可能忽略该页面",
+                                       "navigationPath + changeMode=modify-existing + 匹配的 deliveryMode + changeSummary",
+                                       "缺失/不匹配: " + ", ".join(missing_fields), source_ref=src_ref,
+                                       fix="在第一阶段页面总览对应行补齐完整菜单路径、变更方式、交付方式和本次修改摘要")
+            if target and delivery == "new-page" and str(target[0].get("changeMode") or "").strip() == "modify-existing":
+                self.add_error(str(target_id), "REQUIREMENT_COVERAGE_NEW_MODE_CONFLICT", "error", f"{path}.deliveryMode",
+                               "需求项声明新页面，但目标页面是已有页面增量修改，交付方式冲突", "modify-existing/data-only 或调整目标页面", "new-page",
+                               source_ref=src_ref, fix="确认该需求落在已有页面后改为 modify-existing 或 data-only")
+            if delivery == "excluded" and not str(item.get("reason") or "").strip():
+                self.add_error("", "REQUIREMENT_COVERAGE_EXCLUSION_REASON_MISSING", "error", f"{path}.reason",
+                               "排除的需求项必须记录排除原因", "非空 reason", "空", source_ref=src_ref,
+                               fix="填写明确的范围外原因，避免把需求遗漏误当排除")
+            existing_hint = bool(re.search(r"已有|现有|原有|操作日志页面|在.{0,12}页面|补充|增加.{0,12}(数据|状态|呈现)", requirement))
+            if existing_hint and surface == "new-page" and delivery == "new-page":
+                self.add_error(str(target_id), "REQUIREMENT_COVERAGE_EXISTING_AS_NEW", "error", f"{path}",
+                               "需求描述包含已有页面/补充数据语义，却被登记为新页面，Coding 可能重建或误改原页面",
+                               "existing-page/existing-section + modify-existing/data-only", f"surfaceType={surface}; deliveryMode={delivery}", source_ref=src_ref,
+                               fix="先在 Demo 代码中定位既有页面，再登记 targetPageId、existingPageIdentityRef 与增量范围")
+
+    # ---- 既有页面身份契约（RULE-78）----
+    def check_existing_page_identity(self):
+        """RULE-78：已有页面必须绑定当前 page.id 与代码可核验身份。"""
+        src_ref = "references/01-workflow/04-demo-output-spec.md 11.45 既有页面身份契约（RULE-78）"
+        refs = self.data.get("pageIdentityRefs") if isinstance(self.data.get("pageIdentityRefs"), list) else []
+        ref_map = {str(ref.get("id") or "").strip(): ref for ref in refs if isinstance(ref, dict)}
+        for page, path in self.all_pages:
+            mode = str(page.get("changeMode") or "").strip()
+            delivery = str(page.get("deliveryMode") or "").strip().lower()
+            if mode != "modify-existing" and delivery != "data-only":
+                continue
+            pid = str(page.get("id") or "").strip() or path
+            identity = page.get("existingPageIdentity")
+            identity_path = f"{path}.existingPageIdentity"
+            ref_id = str(page.get("existingPageIdentityRef") or "").strip()
+            identity_from_ref = False
+            if identity is None and ref_id:
+                identity = ref_map.get(ref_id)
+                identity_path = f"{path}.existingPageIdentityRef"
+                identity_from_ref = identity is not None
+                if identity is None:
+                    self.add_error(pid, "EXISTING_PAGE_IDENTITY_REF_MISSING", "error", identity_path,
+                                   f"既有页面身份引用不存在：{ref_id}", "pageIdentityRefs 中存在同 id 条目", ref_id, source_ref=src_ref,
+                                   fix="补充 pageIdentityRefs 条目，或直接填写 existingPageIdentity.evidence")
+            if not isinstance(identity, dict):
+                self.add_error(pid, "EXISTING_PAGE_IDENTITY_MISSING", "error", identity_path,
+                               "已有页面缺少 existingPageIdentity/既有页面身份引用，禁止只凭页面名称修改", "targetPageId + evidence", "缺失", source_ref=src_ref,
+                               fix="先在 Demo 代码中定位页面，填写 targetPageId、evidence.navPath/route/title/codeRefs/matchedBy")
+                continue
+            target_id = str(identity.get("targetPageId") or identity.get("pageId") or "").strip()
+            if identity_from_ref and not target_id:
+                # 引用挂在当前页面对象上，page.id 已构成绑定；pageIdentityRefs 旧格式无需重复 targetPageId。
+                target_id = pid
+            if target_id != pid:
+                self.add_error(pid, "EXISTING_PAGE_IDENTITY_TARGET_MISMATCH", "error", f"{identity_path}.targetPageId",
+                               "既有页面身份目标 ID 必须与当前页面 id 一致，避免张冠李戴", pid, target_id or "空", source_ref=src_ref,
+                               fix=f"将 existingPageIdentity.targetPageId 修正为 {pid}")
+            evidence = identity.get("evidence") if isinstance(identity.get("evidence"), dict) else identity
+            if not isinstance(evidence, dict):
+                evidence = None
+            self._check_identity_evidence(evidence, f"{identity_path}.evidence", f"既有页面 {pid}")
+            if isinstance(evidence, dict):
+                nav = evidence.get("navPath")
+                route = evidence.get("route") or evidence.get("menu") or evidence.get("menuPath")
+                title = evidence.get("title") or ""
+                tabs = evidence.get("tabs")
+                code_refs = evidence.get("codeRefs")
+                if not (str(route or "").strip() or str(title).strip() or (isinstance(tabs, list) and tabs)):
+                    self.add_error(pid, "EXISTING_PAGE_IDENTITY_UNVERIFIED", "error", f"{identity_path}.evidence",
+                                   "既有页面身份缺少 route/menu、title 或 tabs 强身份信息", "route/menu 或 title/tabs 至少一项", "缺失", source_ref=src_ref,
+                                   fix="补充真实路由/菜单/页面标题/Tab，并与 codeRefs 对证")
+                if not isinstance(code_refs, list) or not any(str(x).strip() for x in code_refs):
+                    self.add_error(pid, "EXISTING_PAGE_IDENTITY_UNVERIFIED", "error", f"{identity_path}.evidence.codeRefs",
+                                   "既有页面身份没有代码实体证据", "非空 codeRefs", "缺失", source_ref=src_ref,
+                                   fix="读取 Demo 代码并填写真实页面/组件代码实体路径，不得只填文件名猜测")
+
+    # ---- 数据/状态-only 变更（RULE-79）----
+    def check_data_only_change(self):
+        """RULE-79：data-only 只允许复用既有 UI 并增加数据/状态变体。"""
+        src_ref = "references/01-workflow/04-demo-output-spec.md 11.46 数据/状态-only 变更闭环（RULE-79）"
+        structural_words = ("page-shell", "navigation", "toolbar", "filter", "table", "form", "drawer", "modal",
+                            "页面容器", "导航", "工具栏", "筛选", "表格", "表单", "抽屉", "弹窗", "视觉区块", "新建页面")
+        for page, path in self.all_pages:
+            if str(page.get("deliveryMode") or "").strip().lower() != "data-only":
+                continue
+            pid = str(page.get("id") or "").strip() or path
+            if str(page.get("changeMode") or "").strip() != "modify-existing":
+                self.add_error(pid, "DATA_ONLY_CHANGE_MODE_INVALID", "error", f"{path}.changeMode",
+                               "data-only 必须依附已有页面增量修改", "modify-existing", page.get("changeMode") or "缺失", source_ref=src_ref,
+                               fix="设置 changeMode=modify-existing，并绑定既有页面身份")
+            scope = page.get("changeScope") if isinstance(page.get("changeScope"), dict) else {}
+            values = {key: [str(x).strip() for x in (scope.get(key) or []) if str(x).strip()] if isinstance(scope.get(key), list) else []
+                      for key in ("preserve", "add", "modify", "remove", "placementNotes", "dataVariants")}
+            if not values["dataVariants"]:
+                self.add_error(pid, "DATA_ONLY_VARIANTS_MISSING", "error", f"{path}.changeScope.dataVariants",
+                               "data-only 变更必须说明新增的数据/状态呈现变体", "非空 dataVariants 数组", "缺失/空", source_ref=src_ref,
+                               fix="填写新增状态、数据样例、状态枚举或数据映射变体")
+            if not values["preserve"]:
+                self.add_error(pid, "DATA_ONLY_PRESERVE_MISSING", "error", f"{path}.changeScope.preserve",
+                               "data-only 必须明确保留原有页面结构", "非空 preserve 数组", "缺失/空", source_ref=src_ref,
+                               fix="列出页面容器、筛选、表格、分页等保持不变的结构")
+            if any(values[key] for key in ("add", "modify", "remove")):
+                self.add_error(pid, "DATA_ONLY_STRUCTURAL_SCOPE", "error", f"{path}.changeScope",
+                               "data-only 不允许登记 UI 结构 add/modify/remove，避免 Coding 误做结构开发",
+                               "add/modify/remove 均为空，变体写入 dataVariants", json.dumps(scope, ensure_ascii=False), source_ref=src_ref,
+                               fix="把数据/状态变体移到 dataVariants，清空 add/modify/remove")
+            if not values["placementNotes"]:
+                self.add_error(pid, "DATA_ONLY_PLACEMENT_MISSING", "error", f"{path}.changeScope.placementNotes",
+                               "data-only 必须说明继续使用原有区块的位置关系", "非空 placementNotes", "缺失/空", source_ref=src_ref,
+                               fix="说明继续使用哪个原有页面/区块，位置与 UI 结构不变")
+            wf = self.page_wireframe(page)
+            ascii_text = ""
+            if isinstance(wf, dict):
+                ascii_text = "\n".join([str(wf.get("ascii") or "")] + [str(v.get("ascii") or "") for v in (wf.get("variants") or []) if isinstance(v, dict)])
+            compact = re.sub(r"[\s，,：:]", "", ascii_text)
+            if "保留原有页面内容不修改" not in compact:
+                self.add_error(pid, "DATA_ONLY_WIREFRAME_PRESERVE_MISSING", "error", f"{path}.wireframe.ascii",
+                               "data-only 线框必须保留原页面容器骨架并标注不修改", "【保留原有页面内容，不修改】", ascii_text or "缺失", source_ref=src_ref,
+                               fix="在线框中保留原页面/抽屉/弹窗容器及关键按钮，并标注保留原有页面内容不修改")
+            variant_hit = any(v in ascii_text for v in values["dataVariants"])
+            if not variant_hit and "数据/状态变体" not in ascii_text and "数据变体" not in ascii_text and "状态变体" not in ascii_text:
+                self.add_error(pid, "DATA_ONLY_WIREFRAME_VARIANT_MISSING", "error", f"{path}.wireframe.ascii",
+                               "data-only 线框没有标注数据/状态变体", "出现【数据/状态变体：...】或 dataVariants 文案", ascii_text or "缺失", source_ref=src_ref,
+                               fix="保留原结构，只在原区块内标注【数据/状态变体：<变体>】")
+            guide = page.get("codingGuide") or {}
+            rules_text = " ".join(walk_text(guide.get("implementationRules") or []) + walk_text(guide.get("visualImplementationRules") or []))
+            if not re.search(r"数据.{0,8}(状态)?变体|状态.{0,8}变体", rules_text) or not re.search(r"UI|结构|布局", rules_text) or not re.search(r"不变|保持原样|不得修改", rules_text):
+                self.add_error(pid, "DATA_ONLY_CODING_BOUNDARY_MISSING", "error", f"{path}.codingGuide.implementationRules",
+                               "data-only Coding 指导未明确只更新数据/状态、UI 结构与布局保持不变", "数据/状态变体 + UI/结构/布局保持不变", rules_text or "空", source_ref=src_ref,
+                               fix="明确只修改 Mock 数据、状态枚举、数据映射或已有组件条件分支；UI/结构/布局保持不变")
+            items = guide.get("pageItems") or []
+            for index, item in enumerate(items):
+                if not isinstance(item, dict):
+                    continue
+                mode = str(item.get("mode") or item.get("developmentMode") or "").strip().lower()
+                scope_text = str(item.get("scope") or "").strip().lower()
+                name_text = str(item.get("name") or item.get("developmentItem") or "").strip().lower()
+                data_scope = any(token in scope_text for token in ("data", "state", "mock", "mapping", "数据", "状态", "映射"))
+                structural_scope = (not data_scope and any(word.lower() in scope_text for word in structural_words))
+                structural_verb = re.search(r"新增|新建|重建|重构|改造|搭建|create|build|rebuild|refactor|redesign", name_text)
+                structural_name = bool(structural_verb and any(word.lower() in name_text for word in structural_words))
+                if mode == "new-development" or structural_scope or structural_name:
+                    self.add_error(pid, "DATA_ONLY_STRUCTURAL_CODING_ITEM", "error", f"{path}.codingGuide.pageItems[{index}]",
+                                   "data-only 页面包含结构性 Coding 开发项，可能重建已有页面或新增 UI", "仅允许 mock/state/data-mapping/已有组件条件分支", str(item), source_ref=src_ref,
+                                   fix="删除 page-shell/navigation/toolbar/filter/table/form/drawer/modal 等结构开发项，只保留数据、状态、映射和条件分支变更")
+
     def _audit_source_value(self, pid, path, value):
         """来源标记合法性（RULE-42 warning 级）。"""
         if value is None:
@@ -4585,6 +4877,119 @@ class Validator:
                                "wireframeDiff 描述本页与主页面的差异（标题/数据/字段/默认值等）",
                                "空", source_ref=src_ref,
                                fix="补写 wireframeDiff：说明本页与主页面共用同一布局，差异仅在某处（如标题改为编辑、表单回填既有数据）")
+
+    def check_existing_page_change_boundary(self):
+        """RULE-74 已有页面增量修改边界：范围、Coding 声明与线框标记三处一致。"""
+        src_ref = "references/01-workflow/04-demo-output-spec.md 11.41 已有页面增量修改边界闭环（RULE-74）"
+        for page, ppath in self.all_pages:
+            mode = str(page.get("changeMode") or "").strip()
+            if not mode:
+                continue
+            pid = str(page.get("id") or "").strip() or ppath
+            if mode != "modify-existing":
+                self.add_error(pid, "EXISTING_CHANGE_SCOPE_INVALID", "error", f"{ppath}.changeMode",
+                               f"changeMode 使用了不支持的值「{mode}」",
+                               "已有页面增量修改写 modify-existing；新建页面不声明 changeMode",
+                               mode, source_ref=src_ref,
+                               fix="已有页面增量修改改为 changeMode=modify-existing；新建页面删除 changeMode")
+                continue
+
+            delivery_mode = str(page.get("deliveryMode") or "").strip().lower()
+            data_only = delivery_mode == "data-only"
+
+            scope = page.get("changeScope")
+            invalid = []
+            values = {}
+            if not isinstance(scope, dict):
+                invalid.append("changeScope 必须为对象")
+                scope = {}
+            for key in ("preserve", "add", "modify", "remove", "placementNotes"):
+                raw = scope.get(key, [])
+                if not isinstance(raw, list):
+                    invalid.append(f"{key} 必须为数组")
+                    values[key] = []
+                else:
+                    values[key] = [str(item).strip() for item in raw if str(item).strip()]
+            if not values.get("preserve"):
+                invalid.append("preserve 必须为非空数组")
+            # data-only 的变化属于已有结构中的数据/状态变体，不应被迫伪装成 UI add/modify。
+            if not data_only and not any(values.get(key) for key in ("add", "modify", "remove")):
+                invalid.append("add/modify/remove 至少一项非空")
+            if data_only:
+                raw_variants = scope.get("dataVariants", [])
+                if not isinstance(raw_variants, list):
+                    invalid.append("dataVariants 必须为数组")
+                    values["dataVariants"] = []
+                else:
+                    values["dataVariants"] = [str(item).strip() for item in raw_variants if str(item).strip()]
+                if not values.get("dataVariants"):
+                    invalid.append("data-only 必须声明非空 dataVariants")
+            if invalid:
+                self.add_error(pid, "EXISTING_CHANGE_SCOPE_INVALID", "error", f"{ppath}.changeScope",
+                               f"已有页面增量修改范围声明不完整：{'；'.join(invalid)}",
+                               "preserve 非空，add/modify/remove 至少一项非空，五个字段均为数组",
+                               json.dumps(page.get("changeScope"), ensure_ascii=False), source_ref=src_ref,
+                               fix="补齐 changeScope.preserve/add/modify/remove/placementNotes，并只登记本次真实变更")
+
+            if values.get("add") and not values.get("placementNotes"):
+                self.add_error(pid, "EXISTING_CHANGE_PLACEMENT_MISSING", "error",
+                               f"{ppath}.changeScope.placementNotes",
+                               "已有页面新增内容未说明相对原内容的位置",
+                               "add 非空时 placementNotes 写清新增区位于哪个原有区域之前/之后/内部",
+                               "空", source_ref=src_ref,
+                               fix="补充 placementNotes，并在线框中把新增区插入对应的原有区域之间")
+
+            guide = page.get("codingGuide") or {}
+            rules_text = " ".join(walk_text(guide.get("implementationRules") or []))
+            declares_increment = ("已有页面" in rules_text and "增量" in rules_text) or (
+                data_only and "已有页面" in rules_text and ("数据" in rules_text or "状态" in rules_text)
+                and "变体" in rules_text)
+            protects_unchanged = (("未列入" in rules_text or "未标注" in rules_text) and (
+                "保持原样" in rules_text or "不修改" in rules_text or "不得修改" in rules_text)) or (
+                data_only and ("保持不变" in rules_text or "保持原样" in rules_text or "不得修改" in rules_text))
+            if not (declares_increment and protects_unchanged):
+                self.add_error(pid, "EXISTING_CHANGE_CODING_BOUNDARY_MISSING", "error",
+                               f"{ppath}.codingGuide.implementationRules",
+                               "页面级 AI Coding 指导未明确已有页面增量修改边界",
+                               "声明已有页面增量修改，并明确未列入变更范围的内容保持原样",
+                               rules_text or "空", source_ref=src_ref,
+                               fix="加入固定声明：本页为已有页面增量修改，只实现本次新增/修改项；未列入变更范围的结构、字段、交互、样式和数据逻辑保持原样。")
+
+            wf = self.page_wireframe(page)
+            ascii_parts = []
+            if isinstance(wf, dict):
+                ascii_parts.append(str(wf.get("ascii") or ""))
+                for variant in wf.get("variants") or []:
+                    if isinstance(variant, dict):
+                        ascii_parts.append(str(variant.get("ascii") or ""))
+            ascii_text = "\n".join(ascii_parts)
+            compact = re.sub(r"[\s，,：:]", "", ascii_text)
+            missing_markers = []
+            if "保留原有页面内容不修改" not in compact:
+                missing_markers.append("【保留原有页面内容，不修改】")
+            if values.get("add") and "本次新增" not in ascii_text:
+                missing_markers.append("【本次新增：…】")
+            if values.get("modify") and "本次修改" not in ascii_text:
+                missing_markers.append("【本次修改：…】")
+            if data_only and "数据/状态变体" not in ascii_text and "数据变体" not in ascii_text and "状态变体" not in ascii_text:
+                missing_markers.append("【数据/状态变体：…】")
+            if missing_markers:
+                self.add_error(pid, "EXISTING_CHANGE_WIREFRAME_MARKER_MISSING", "error",
+                               f"{ppath}.wireframe.ascii",
+                               f"已有页面增量线框缺少边界标记：{'、'.join(missing_markers)}",
+                               "未变区使用统一保留标记，add/modify 非空时使用对应新增/修改标记",
+                               ascii_text or "空", source_ref=src_ref,
+                               fix="保留容器骨架，在原位置补统一保留标记，并为新增/修改区补对应标记")
+
+            missing_items = [item for key in ("add", "modify") for item in values.get(key, [])
+                             if item not in ascii_text]
+            if missing_items:
+                self.add_error(pid, "EXISTING_CHANGE_ITEM_NOT_DRAWN", "error",
+                               f"{ppath}.wireframe.ascii",
+                               f"changeScope 中的新增/修改项未画进线框：{'、'.join(missing_items)}",
+                               "add/modify 每个名称出现在对应的【本次新增/本次修改】区块中",
+                               "线框未命中", source_ref=src_ref,
+                               fix="按 changeScope 逐项补画；修改已有区块时整块重绘，不只画孤立字段")
 
     # ---- 页面定位证据闭环（RULE-53）----
     STRONG_MATCH_TOKENS = {
@@ -5750,6 +6155,389 @@ class Validator:
                                        source_ref=src_ref,
                                        fix="按 Feature 原图在该页面落位该结构元素并画进线框图；若登记有误则修正 structuralElements")
 
+    # ---- Design Skill 主题契约闭环（RULE-80）----
+    def check_theme_contracts(self):
+        """加载 Design Skill 后，主题发现、来源解析和规则落位必须形成闭环。"""
+        dc = self.data.get("designContext")
+        if not isinstance(dc, dict):
+            return
+
+        loaded_skills = []
+        common = dc.get("commonDesign") if isinstance(dc.get("commonDesign"), dict) else {}
+        product = dc.get("productDesign") if isinstance(dc.get("productDesign"), dict) else {}
+        if common.get("read") is True:
+            loaded_skills.append((str(common.get("skillId") or "common-design").strip(), "common-design"))
+        if product.get("matched") is True:
+            loaded_skills.append((str(product.get("skillId") or "").strip(), "product-design"))
+        loaded_skills = [(skill_id, skill_type) for skill_id, skill_type in loaded_skills if skill_id]
+        if not loaded_skills:
+            return
+
+        src_ref = "references/01-workflow/04-demo-output-spec.md 11.47 Design Skill 主题契约闭环（RULE-80）"
+        resolution = dc.get("themeResolution")
+        if not isinstance(resolution, dict):
+            self.add_error("-", "THEME_RESOLUTION_MISSING", "error", "$.designContext.themeResolution",
+                           "已加载 Design Skill，但未形成统一主题发现与来源解析结果；读过主题索引不能替代逐项命中判断",
+                           "themeResolution 含 catalogs/sweep/effectiveThemes/status", "缺失",
+                           source_ref=src_ref,
+                           fix="读取 Common/Product Design 的 Theme Index，对每个候选主题判定 hit/not-hit/ambiguous，再解析有效主题")
+            return
+
+        status = str(resolution.get("status") or "").strip().lower()
+        if status != "resolved":
+            self.add_error("-", "THEME_RESOLUTION_UNRESOLVED", "error", "$.designContext.themeResolution.status",
+                           "主题解析尚未解决，不能冻结页面总览或生成 HTML",
+                           "resolved", status or "空", source_ref=src_ref,
+                           fix="解决 ambiguous/冲突主题及 unresolved_items；不能解决时回到待确认问题")
+
+        ledger = self._build_ledger(dc.get("readLedger"))
+
+        def ledger_read(ref):
+            if "#" not in str(ref or ""):
+                return False
+            doc, anchor = self._norm_ref(ref)
+            return ledger.get((doc, anchor)) == "read" or ledger.get((doc, "*")) == "read"
+
+        catalogs = resolution.get("catalogs")
+        catalogs = catalogs if isinstance(catalogs, list) else []
+        catalog_themes = {}
+        catalog_skill_keys = set()
+        for index, catalog in enumerate(catalogs):
+            path = f"$.designContext.themeResolution.catalogs[{index}]"
+            if not isinstance(catalog, dict):
+                self.add_error("-", "THEME_CATALOG_INVALID", "error", path,
+                               "主题目录快照必须是对象", "对象", str(catalog), source_ref=src_ref,
+                               fix="按 {skillId, skillType, indexRef, themes} 登记实际读取的主题目录")
+                continue
+            skill_id = str(catalog.get("skillId") or "").strip()
+            skill_type = str(catalog.get("skillType") or "").strip().lower()
+            index_ref = str(catalog.get("indexRef") or "").strip()
+            themes = catalog.get("themes")
+            themes = themes if isinstance(themes, list) else None
+            invalid = []
+            if not skill_id:
+                invalid.append("skillId")
+            if skill_type not in {"common-design", "product-design"}:
+                invalid.append("skillType")
+            if "#" not in index_ref:
+                invalid.append("indexRef")
+            if themes is None:
+                invalid.append("themes")
+            if invalid:
+                self.add_error("-", "THEME_CATALOG_INVALID", "error", path,
+                               "主题目录快照字段缺失或非法",
+                               "skillId + skillType + 含锚点 indexRef + themes 数组",
+                               "缺失/非法: " + ", ".join(invalid), source_ref=src_ref,
+                               fix="从实际加载的 Design Skill Theme Index 完整抄录候选主题，不得自行缩减目录")
+                continue
+            skill_key = (skill_id, skill_type)
+            if skill_key in catalog_skill_keys:
+                self.add_error("-", "THEME_CATALOG_INVALID", "error", path,
+                               f"同一 Design Skill 重复登记主题目录：{skill_id}", "每个 Skill 仅一条目录快照", skill_id,
+                               source_ref=src_ref, fix="合并为一条完整 themes 清单")
+            catalog_skill_keys.add(skill_key)
+            if not ledger_read(index_ref):
+                self.add_error("-", "THEME_BASIS_UNREAD", "error", path + ".indexRef",
+                               f"Design Skill {skill_id} 的主题索引未在 readLedger 中精读命中",
+                               "indexRef 对应 readLedger status=read", index_ref, source_ref=src_ref,
+                               fix="精读 Theme Index，并在 readLedger 按锚点登记 status=read")
+            if not themes and not str(catalog.get("noThemeCapabilityReason") or "").strip():
+                self.add_error("-", "THEME_CATALOG_INVALID", "error", path + ".themes",
+                               f"Design Skill {skill_id} 的主题目录为空且未说明没有主题能力",
+                               "非空 themes，或填写 noThemeCapabilityReason", "空", source_ref=src_ref,
+                               fix="若 Skill 有 Theme Index，完整登记候选主题；确实无主题能力时写明理由")
+            for theme_index, theme in enumerate(themes or []):
+                theme_path = f"{path}.themes[{theme_index}]"
+                if not isinstance(theme, dict):
+                    self.add_error("-", "THEME_CATALOG_INVALID", "error", theme_path,
+                                   "主题目录条目必须是对象", "对象", str(theme), source_ref=src_ref,
+                                   fix="按 {themeId, name, reference} 登记主题")
+                    continue
+                theme_id = str(theme.get("themeId") or "").strip()
+                reference = str(theme.get("reference") or "").strip()
+                key = (skill_id, theme_id)
+                if not theme_id or "#" not in reference or key in catalog_themes:
+                    self.add_error("-", "THEME_CATALOG_INVALID", "error", theme_path,
+                                   "主题条目缺稳定 themeId、原文锚点或出现重复",
+                                   "唯一 themeId + 含锚点 reference",
+                                   f"themeId={theme_id or '空'}; reference={reference or '空'}",
+                                   source_ref=src_ref, fix="修正主题目录条目并保留稳定 ID")
+                    continue
+                catalog_themes[key] = {"theme": theme, "skillType": skill_type, "path": theme_path}
+
+        for skill_id, skill_type in loaded_skills:
+            if (skill_id, skill_type) not in catalog_skill_keys:
+                self.add_error("-", "THEME_CATALOG_INVALID", "error", "$.designContext.themeResolution.catalogs",
+                               f"已加载的 Design Skill {skill_id} 没有主题目录快照，无法发现漏命中",
+                               f"catalogs 含 skillId={skill_id}, skillType={skill_type}", "缺失",
+                               source_ref=src_ref, fix="读取该 Skill 的 Theme Index 并完整登记主题候选")
+
+        sweep = resolution.get("sweep")
+        sweep = sweep if isinstance(sweep, list) else []
+        sweep_by_key = {}
+        for index, item in enumerate(sweep):
+            path = f"$.designContext.themeResolution.sweep[{index}]"
+            if not isinstance(item, dict):
+                self.add_error("-", "THEME_SWEEP_INVALID", "error", path,
+                               "主题判定条目必须是对象", "对象", str(item), source_ref=src_ref,
+                               fix="按主题逐项填写 decision/reason/evidenceRef")
+                continue
+            skill_id = str(item.get("skillId") or "").strip()
+            theme_id = str(item.get("themeId") or "").strip()
+            decision = str(item.get("decision") or "").strip().lower().replace("_", "-")
+            key = (skill_id, theme_id)
+            if key not in catalog_themes or key in sweep_by_key or decision not in {"hit", "not-hit", "ambiguous"}:
+                self.add_error("-", "THEME_SWEEP_INVALID", "error", path,
+                               "主题判定未命中目录、出现重复或 decision 非法",
+                               "目录内唯一主题 + decision=hit|not-hit|ambiguous",
+                               f"skillId={skill_id}; themeId={theme_id}; decision={decision or '空'}",
+                               source_ref=src_ref, fix="以 catalogs 为全集逐项判定，不得新增、遗漏或重复主题")
+                continue
+            sweep_by_key[key] = item
+            reason = str(item.get("reason") or "").strip()
+            evidence_ref = str(item.get("evidenceRef") or "").strip()
+            if decision in {"not-hit", "ambiguous"} and not reason:
+                self.add_error("-", "THEME_SWEEP_INVALID", "error", path + ".reason",
+                               f"主题 {theme_id} 判定为 {decision} 但未写理由",
+                               "非空 reason", "空", source_ref=src_ref,
+                               fix="写明需求信号为何不命中，或歧义点为何无法消解")
+            if decision == "ambiguous":
+                self.add_error("-", "THEME_RESOLUTION_UNRESOLVED", "error", path + ".decision",
+                               f"主题 {theme_id} 仍为 ambiguous，不能继续页面拆解",
+                               "先确认后改为 hit/not-hit", "ambiguous", source_ref=src_ref,
+                               fix="把主题歧义进入待确认问题，确认后重新执行 Theme Sweep")
+            if decision == "hit":
+                if "#" not in evidence_ref or not ledger_read(evidence_ref):
+                    self.add_error("-", "THEME_BASIS_UNREAD", "error", path + ".evidenceRef",
+                                   f"命中主题 {theme_id} 但主题正文依据未精读",
+                                   "含锚点 evidenceRef 且 readLedger status=read", evidence_ref or "缺失",
+                                   source_ref=src_ref, fix="精读命中主题正文并登记 evidenceRef/readLedger")
+
+        for key, meta in catalog_themes.items():
+            if key not in sweep_by_key:
+                self.add_error("-", "THEME_SWEEP_INCOMPLETE", "error", "$.designContext.themeResolution.sweep",
+                               f"主题目录中的 {key[0]} / {key[1]} 未做命中判断",
+                               "catalogs 中每个主题均有 sweep 条目", "缺失", source_ref=src_ref,
+                               fix="补 hit/not-hit/ambiguous 判定；不能只登记最终命中的主题")
+
+        effective = resolution.get("effectiveThemes")
+        effective = effective if isinstance(effective, list) else []
+        effective_by_key = {}
+        for index, item in enumerate(effective):
+            path = f"$.designContext.themeResolution.effectiveThemes[{index}]"
+            if not isinstance(item, dict):
+                self.add_error("-", "THEME_EFFECTIVE_INVALID", "error", path,
+                               "有效主题条目必须是对象", "对象", str(item), source_ref=src_ref,
+                               fix="登记主题来源、关系和契约锚点")
+                continue
+            skill_id = str(item.get("sourceSkillId") or "").strip()
+            source_type = str(item.get("sourceType") or "").strip().lower()
+            theme_id = str(item.get("themeId") or "").strip()
+            relation = str(item.get("relation") or "").strip().lower()
+            contract_ref = str(item.get("contractRef") or "").strip()
+            key = (skill_id, theme_id)
+            invalid = []
+            if key not in sweep_by_key or str((sweep_by_key.get(key) or {}).get("decision") or "").strip().lower() != "hit":
+                invalid.append("未命中 sweep")
+            if source_type not in {"common-design", "product-design"}:
+                invalid.append("sourceType")
+            elif key in catalog_themes and source_type != catalog_themes[key].get("skillType"):
+                invalid.append("sourceType 与目录来源不一致")
+            if relation not in {"direct", "inherit", "extend", "override"}:
+                invalid.append("relation")
+            if "#" not in contract_ref:
+                invalid.append("contractRef")
+            if key in effective_by_key:
+                invalid.append("重复")
+            if invalid:
+                self.add_error("-", "THEME_EFFECTIVE_INVALID", "error", path,
+                               "有效主题来源解析缺失或非法",
+                               "命中 sweep + sourceType + relation + 含锚点 contractRef",
+                               "缺失/非法: " + ", ".join(invalid), source_ref=src_ref,
+                               fix="按 Product/Common Coverage 解析 inherit/extend/override，禁止只写“产品优先”")
+                continue
+            effective_by_key[key] = item
+            if not ledger_read(contract_ref):
+                self.add_error("-", "THEME_BASIS_UNREAD", "error", path + ".contractRef",
+                               f"有效主题 {theme_id} 的契约依据未精读",
+                               "contractRef 对应 readLedger status=read", contract_ref, source_ref=src_ref,
+                               fix="精读主题契约/输出契约章节并登记 readLedger")
+
+        override_targets = {
+            f"{key[0]}:{key[1]}" for key, item in effective_by_key.items()
+            if str(item.get("sourceType") or "").strip().lower() == "product-design"
+            and str(item.get("relation") or "").strip().lower() == "override"
+        }
+        for key, item in sweep_by_key.items():
+            if str(item.get("decision") or "").strip().lower() != "hit" or key in effective_by_key:
+                continue
+            disposition = str(item.get("disposition") or "").strip().lower()
+            overridden_by = str(item.get("overriddenBy") or "").strip()
+            if disposition != "overridden" or not overridden_by:
+                self.add_error("-", "THEME_EFFECTIVE_MISSING", "error", "$.designContext.themeResolution.effectiveThemes",
+                               f"命中主题 {key[0]} / {key[1]} 未进入有效主题，也未登记被哪个主题覆盖",
+                               "effectiveThemes 条目，或 sweep.disposition=overridden + overriddenBy",
+                               "缺失", source_ref=src_ref,
+                               fix="按 inherit/extend/override 解析来源；Product override 时明确记录被覆盖的 Common Theme")
+            elif overridden_by not in override_targets:
+                self.add_error("-", "THEME_EFFECTIVE_INVALID", "error", "$.designContext.themeResolution.sweep",
+                               f"命中主题 {key[0]} / {key[1]} 声明被覆盖，但 overriddenBy 未指向生效的 Product override Theme",
+                               "overriddenBy=<product-skill-id>:<product-theme-id>，且目标在 effectiveThemes 中 relation=override",
+                               overridden_by, source_ref=src_ref,
+                               fix="修正 overriddenBy 指向；若 Product Theme 不是 override，则保留 Common Theme 为有效主题")
+
+        contracts = dc.get("themeContracts")
+        contracts = contracts if isinstance(contracts, list) else []
+        if effective_by_key and not contracts:
+            self.add_error("-", "THEME_CONTRACT_MISSING", "error", "$.designContext.themeContracts",
+                           "已命中有效主题，但没有把主题规则归一为可落位契约",
+                           "非空 themeContracts", "缺失/空", source_ref=src_ref,
+                           fix="从主题原文提取页面组合和下游锁定事项，逐条登记强度、条件与落点")
+            return
+
+        page_by_id = {str(page.get("id") or "").strip(): page for page, _ in self.all_pages
+                      if str(page.get("id") or "").strip()}
+        page_traces = {pid: self._page_trace_text(page) for pid, page in page_by_id.items()}
+        coding_item_ids = set()
+        for page in page_by_id.values():
+            for coding_item in ((page.get("codingGuide") or {}).get("pageItems") or []):
+                if isinstance(coding_item, dict) and str(coding_item.get("id") or "").strip():
+                    coding_item_ids.add(str(coding_item.get("id")).strip())
+
+        def landing_valid(ref):
+            ref = str(ref or "").strip()
+            if ref in coding_item_ids:
+                return True
+            page_id, sep, anchor = ref.partition("#")
+            if page_id not in page_by_id:
+                return False
+            return not sep or (anchor.strip().lower() in page_traces.get(page_id, ""))
+
+        allowed_layers = {"business-model", "page-composition", "template", "pattern", "feature",
+                          "component", "copy", "interaction", "state", "data", "visual"}
+        allowed_strengths = {"locked", "required", "conditional", "recommended", "prohibited"}
+        allowed_dispositions = {"applied", "adjusted", "overridden", "not-applicable"}
+        seen_contract_ids = set()
+        all_page_text = " ".join(page_traces.values())
+        contracts_by_theme = set()
+        for index, item in enumerate(contracts):
+            path = f"$.designContext.themeContracts[{index}]"
+            if not isinstance(item, dict):
+                self.add_error("-", "THEME_CONTRACT_INVALID", "error", path,
+                               "主题契约必须是对象", "对象", str(item), source_ref=src_ref,
+                               fix="按主题契约固定字段重新登记")
+                continue
+            contract_id = str(item.get("contractId") or "").strip()
+            theme_id = str(item.get("themeId") or "").strip()
+            skill_id = str(item.get("sourceSkillId") or "").strip()
+            source_type = str(item.get("sourceType") or "").strip().lower()
+            source = str(item.get("sourceRef") or "").strip()
+            layer = str(item.get("layer") or "").strip().lower()
+            strength = str(item.get("strength") or "").strip().lower()
+            requirement = str(item.get("requirement") or "").strip()
+            disposition = str(item.get("disposition") or "").strip().lower()
+            key = (skill_id, theme_id)
+            invalid = []
+            if not contract_id or contract_id in seen_contract_ids:
+                invalid.append("contractId")
+            if key not in effective_by_key:
+                invalid.append("effectiveTheme")
+            if source_type not in {"common-design", "product-design"}:
+                invalid.append("sourceType")
+            elif key in effective_by_key and source_type != str(effective_by_key[key].get("sourceType") or "").strip().lower():
+                invalid.append("sourceType 与有效主题不一致")
+            if "#" not in source:
+                invalid.append("sourceRef")
+            if layer not in allowed_layers:
+                invalid.append("layer")
+            if strength not in allowed_strengths:
+                invalid.append("strength")
+            if not requirement:
+                invalid.append("requirement")
+            if disposition not in allowed_dispositions:
+                invalid.append("disposition")
+            if invalid:
+                self.add_error("-", "THEME_CONTRACT_INVALID", "error", path,
+                               "主题契约字段缺失、非法或未归属于有效主题",
+                               "唯一 contractId + 有效主题 + sourceRef/layer/strength/requirement/disposition",
+                               "缺失/非法: " + ", ".join(invalid), source_ref=src_ref,
+                               fix="按有效主题原文逐条归一契约，禁止使用自由文本总括整个主题")
+                continue
+            seen_contract_ids.add(contract_id)
+            contracts_by_theme.add(key)
+            if not ledger_read(source):
+                self.add_error("-", "THEME_BASIS_UNREAD", "error", path + ".sourceRef",
+                               f"主题契约 {contract_id} 的原文依据未精读",
+                               "sourceRef 对应 readLedger status=read", source, source_ref=src_ref,
+                               fix="精读主题契约原文并登记 readLedger")
+
+            condition = str(item.get("condition") or "").strip()
+            condition_result = str(item.get("conditionResult") or "").strip().lower()
+            if strength == "conditional" and (not condition or condition_result not in {"met", "not-met"}):
+                self.add_error("-", "THEME_CONTRACT_INVALID", "error", path,
+                               f"条件主题契约 {contract_id} 缺少条件或判定结果",
+                               "condition + conditionResult=met|not-met",
+                               f"condition={condition or '空'}; conditionResult={condition_result or '空'}",
+                               source_ref=src_ref, fix="先按主题原文判断适用条件，再决定是否落位")
+            if strength == "conditional" and condition_result == "not-met" and disposition != "not-applicable":
+                self.add_error("-", "THEME_CONTRACT_INVALID", "error", path + ".disposition",
+                               f"条件未命中的主题契约 {contract_id} 不应继续落位",
+                               "not-applicable", disposition, source_ref=src_ref,
+                               fix="将 disposition 改为 not-applicable，并保留条件判定依据")
+
+            reason = str(item.get("reason") or "").strip()
+            decision_source = str(item.get("decisionSource") or "").strip().lower()
+            changed = disposition in {"adjusted", "overridden", "not-applicable"}
+            if changed and not reason and not (strength == "conditional" and condition_result == "not-met"):
+                self.add_error("-", "THEME_CONTRACT_DEVIATION_UNREASONED", "error", path + ".reason",
+                               f"主题契约 {contract_id} 未按原方案执行但没有说明原因",
+                               "非空 reason", "空", source_ref=src_ref,
+                               fix="记录主题原方案、当前调整和业务/用户依据；不能静默偏离")
+            if strength in {"locked", "required"} and changed:
+                if decision_source not in {"user", "requirement"} or not reason:
+                    self.add_error("-", "THEME_LOCKED_CONTRACT_CHANGED", "error", path,
+                                   f"{strength} 主题契约 {contract_id} 被调整/覆盖，但没有用户确认或明确需求依据",
+                                   "disposition=applied，或 decisionSource=user|requirement + reason",
+                                   f"disposition={disposition}; decisionSource={decision_source or '空'}",
+                                   source_ref=src_ref,
+                                   fix="恢复 Theme 锁定方案；确需调整时先由用户确认并记录被覆盖规则与影响")
+
+            should_land = (disposition == "applied"
+                           and strength in {"locked", "required", "recommended"}) or (
+                               strength == "conditional" and condition_result == "met" and disposition == "applied")
+            landing_refs = item.get("landingRefs")
+            landing_refs = [str(value).strip() for value in landing_refs if str(value).strip()] \
+                if isinstance(landing_refs, list) else []
+            if should_land and (not landing_refs or any(not landing_valid(ref) for ref in landing_refs)):
+                self.add_error("-", "THEME_CONTRACT_NOT_LANDED", "error", path + ".landingRefs",
+                               f"主题契约 {contract_id} 没有有效页面/区块/Coding 落点",
+                               "landingRefs 指向存在页面、页面内可检索区块，或真实 Coding item ID",
+                               str(item.get("landingRefs")), source_ref=src_ref,
+                               fix="把主题规则落入 pageOverview/pages/codingGuide，页面集合需变化时回到冻结前重算")
+
+            if strength == "prohibited" and disposition == "applied":
+                patterns = item.get("prohibitedPatterns")
+                patterns = [str(value).strip() for value in patterns if str(value).strip()] \
+                    if isinstance(patterns, list) else []
+                if not patterns:
+                    self.add_error("-", "THEME_CONTRACT_INVALID", "error", path + ".prohibitedPatterns",
+                                   f"禁止型主题契约 {contract_id} 未登记禁止模式",
+                                   "非空 prohibitedPatterns", "空", source_ref=src_ref,
+                                   fix="从主题原文抄录粒度明确的禁止短语，校验器不硬编码业务词汇")
+                for pattern in patterns:
+                    if pattern.lower() in all_page_text:
+                        self.add_error("-", "THEME_FORBIDDEN_PATTERN", "error", path + ".prohibitedPatterns",
+                                       f"页面设计命中主题禁止模式：{pattern}",
+                                       f"页面文本不出现「{pattern}」", pattern, source_ref=source,
+                                       fix="按主题契约删除或修正禁止结构；若用户明确覆盖，先记录 disposition=overridden 与依据")
+
+        for key in effective_by_key:
+            if key not in contracts_by_theme:
+                self.add_error("-", "THEME_CONTRACT_MISSING", "error", "$.designContext.themeContracts",
+                               f"有效主题 {key[0]} / {key[1]} 没有任何结构化契约",
+                               "每个有效主题至少一个 themeContracts 条目", "缺失", source_ref=src_ref,
+                               fix="将该主题的页面组合、下游锁定、条件性和禁止项逐条归一")
+
     # ---- 模板 ID 一致性与覆盖兜底（RULE-56，条件式）----
     def check_template_id_consistency(self):
         """模板 ID 一致性与覆盖兜底（warning 级）：
@@ -6232,6 +7020,336 @@ class Validator:
                         f"has_name={has_name}; has_marker={has_marker}", source_ref=RULE59_SOURCE,
                         fix="在宿主页面的线框或内容说明里补一行：点击[触发元素] -> 打开 <容器名>，复用 Product Design 组件 <组件名>，不单独绘制")
 
+    @staticmethod
+    def _visual_targets(page):
+        """归一化页面级与区块级 visualDesign，保留 sectionId 以便局部增强。"""
+        targets = []
+        page_visual = page.get("visualDesign")
+        if isinstance(page_visual, dict):
+            declared = page_visual.get("targets")
+            if isinstance(declared, list):
+                for item in declared:
+                    if isinstance(item, dict):
+                        targets.append((item, "visualDesign.targets"))
+            elif str(page_visual.get("mode") or "").strip():
+                # 兼容整页增强的简写：视觉字段直接写在 visualDesign 下。
+                item = dict(page_visual)
+                item.setdefault("sectionId", "page")
+                targets.append((item, "visualDesign"))
+        for index, section in enumerate(page.get("sections") or []):
+            if not isinstance(section, dict) or not isinstance(section.get("visualDesign"), dict):
+                continue
+            item = dict(section.get("visualDesign") or {})
+            item.setdefault("sectionId", section.get("id") or section.get("title") or section.get("type") or f"section-{index}")
+            targets.append((item, f"sections[{index}].visualDesign"))
+        return targets
+
+    @staticmethod
+    def _visual_section_key(section, index):
+        return {str(section.get("id") or "").strip(),
+                str(section.get("title") or "").strip(),
+                str(section.get("type") or "").strip(),
+                f"section-{index}"} - {""}
+
+    def check_visual_design(self):
+        """RULE-75：视觉增强是信息设计后的条件式推导，允许按区块启用。"""
+        src_ref = "references/01-workflow/04-demo-output-spec.md 11.42 视觉表达推导闭环（RULE-75）"
+        allowed_modes = {"standard", "enhanced"}
+        required_target_fields = ("reason", "visualIntent", "selectedExpression", "dataMapping")
+        trait_keys = {"metric", "status", "trend", "priority", "process", "progress", "evidence", "relationship", "comparison", "ai-analysis"}
+        for page, path in self.all_pages:
+            targets = self._visual_targets(page)
+            if not targets:
+                continue
+            page_visual = page.get("visualDesign") if isinstance(page.get("visualDesign"), dict) else {}
+            page_mode = str(page_visual.get("mode") or page_visual.get("defaultMode") or "").strip().lower()
+            if page_mode and page_mode not in allowed_modes:
+                self.add_error(page.get("id", ""), "VISUAL_DESIGN_MODE_INVALID", "error",
+                               f"{path}.visualDesign.mode", "visualDesign.mode/defaultMode 只能是 standard 或 enhanced",
+                               "standard/enhanced", page_mode, source_ref=src_ref,
+                               fix="使用 standard 或 enhanced；视觉增强只影响信息呈现，不改变业务结构")
+            enhanced_targets = []
+            sections = page.get("sections") or []
+            for ti, (target, target_path) in enumerate(targets):
+                target_loc = f"{path}.{target_path}"
+                if target_path == "visualDesign.targets":
+                    target_loc += f"[{ti}]"
+                mode = str(target.get("mode") or page_mode or "standard").strip().lower()
+                if mode not in allowed_modes:
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_MODE_INVALID", "error",
+                                   f"{target_loc}.mode", "视觉目标 mode 只能是 standard 或 enhanced",
+                                   "standard/enhanced", mode, source_ref=src_ref,
+                                   fix="将该目标 mode 改为 standard 或 enhanced")
+                    continue
+                if mode != "enhanced":
+                    continue
+                enhanced_targets.append(target)
+                sid = str(target.get("sectionId") or "").strip()
+                if not sid:
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_TARGET_MISSING", "error",
+                                   f"{target_loc}.sectionId", "增强目标必须指定 sectionId；整页增强使用 page",
+                                   "非空 sectionId", "空", source_ref=src_ref,
+                                   fix="填写 sectionId 指向页面区块，整页增强可使用 sectionId=page")
+                elif sid.lower() != "page" and not any(sid in self._visual_section_key(s, i) for i, s in enumerate(sections) if isinstance(s, dict)):
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_TARGET_UNKNOWN", "error",
+                                   f"{target_loc}.sectionId", f"视觉增强目标区块不存在：{sid}",
+                                   "sections 中存在同 id/title/type 的区块或 section-序号", sid, source_ref=src_ref,
+                                   fix="将 sectionId 改为真实区块 id/title/type，或把整页目标写为 page")
+                missing = [key for key in required_target_fields if not target.get(key)]
+                if missing:
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_CONTRACT_MISSING", "error",
+                                   target_loc, "增强视觉目标缺少推导契约字段",
+                                   "reason、visualIntent、selectedExpression、dataMapping 均非空",
+                                   f"缺少：{'、'.join(missing)}", source_ref=src_ref,
+                                   fix="补充信息设计后的视觉目标、表达方式和字段映射，不要只写颜色或装饰描述")
+                traits = target.get("informationTraits")
+                if not isinstance(traits, list) or not traits or not all(str(x).strip() for x in traits):
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_TRAITS_MISSING", "error",
+                                   f"{target_loc}.informationTraits", "增强目标必须声明信息特征",
+                                   "非空数组，如 process/status/evidence", str(traits), source_ref=src_ref,
+                                   fix="根据已完成的信息设计填写 metric/status/process/progress/evidence 等信息特征")
+                elif any(str(x).strip().lower() not in trait_keys for x in traits):
+                    # 新业务可以扩展特征词，因此仅提示，不阻断。
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_TRAIT_UNRECOGNIZED", "warning",
+                                   f"{target_loc}.informationTraits", "信息特征包含未登记词，需人工确认语义",
+                                   "已知特征或明确业务自定义特征", "、".join(str(x) for x in traits), source_ref=src_ref,
+                                   fix="确认该特征确实来自信息设计；不需要扩展校验器枚举")
+                expressions = target.get("selectedExpression")
+                if not isinstance(expressions, list) or not expressions or not all(str(x).strip() for x in expressions):
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_EXPRESSION_MISSING", "error",
+                                   f"{target_loc}.selectedExpression", "增强目标必须声明至少一种视觉表达方式",
+                                   "非空数组，如指标卡/时间线/证据卡", str(expressions), source_ref=src_ref,
+                                   fix="由 AI 根据区块信息特征选择表达方式，并说明选择理由")
+                mappings = target.get("dataMapping")
+                if not isinstance(mappings, list) or not mappings:
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_MAPPING_MISSING", "error",
+                                   f"{target_loc}.dataMapping", "增强目标必须将业务数据映射到视觉表达",
+                                   "非空数组，每项含 data、expression、purpose", str(mappings), source_ref=src_ref,
+                                   fix="补充真实字段/指标到视觉表达的映射，禁止只描述装饰风格")
+                else:
+                    for mi, mapping in enumerate(mappings):
+                        if not isinstance(mapping, dict) or any(not str(mapping.get(k) or "").strip() for k in ("data", "expression", "purpose")):
+                            self.add_error(page.get("id", ""), "VISUAL_DESIGN_MAPPING_INVALID", "error",
+                                           f"{target_loc}.dataMapping[{mi}]",
+                                           "视觉数据映射项必须含 data、expression、purpose",
+                                           "对象：业务数据→表达方式→业务目的", str(mapping), source_ref=src_ref,
+                                           fix="为每条映射补充真实字段、选择的表达方式及其业务目的")
+            if not enhanced_targets:
+                continue
+            guide = page.get("codingGuide") or {}
+            impl = guide.get("visualImplementationRules")
+            if not isinstance(impl, list) or not impl or not all(str(x).strip() for x in impl):
+                self.add_error(page.get("id", ""), "VISUAL_DESIGN_CODING_RULES_MISSING", "error",
+                               f"{path}.codingGuide.visualImplementationRules",
+                               "增强页面必须同步声明视觉实现规则",
+                               "非空数组：组件复用、视觉边界、数据与状态契约", str(impl), source_ref=src_ref,
+                               fix="在页面级 codingGuide.visualImplementationRules 写明视觉实现边界和验收要求")
+            scope = page.get("changeScope") if page.get("changeMode") == "modify-existing" else {}
+            preserve = scope.get("preserve") if isinstance(scope, dict) else []
+            if isinstance(preserve, dict):
+                preserve = list(preserve.keys())
+            if not isinstance(preserve, list):
+                preserve = [preserve] if preserve else []
+            preserve_text = {str(x).strip().lower() for x in preserve if str(x).strip()}
+            for target in enhanced_targets:
+                sid = str(target.get("sectionId") or "").strip().lower()
+                if sid and sid != "page" and any(sid == item or sid in item or item in sid for item in preserve_text):
+                    self.add_error(page.get("id", ""), "VISUAL_DESIGN_PRESERVE_CONFLICT", "error",
+                                   f"{path}.visualDesign", f"视觉增强目标「{target.get('sectionId')}」位于已有页面 preserve 范围",
+                                   "增强目标不得覆盖 preserve 区域", target.get("sectionId"), source_ref=src_ref,
+                                   fix="将视觉增强移到 add/modify 区域，或从 preserve 中明确移除该区块")
+
+    @staticmethod
+    def _detail_summary_card_preserved(page):
+        """已有页面增量修改中，概览卡片明确属于 preserve 时不强迫展开其内部结构。"""
+        if str(page.get("changeMode") or "").strip() != "modify-existing":
+            return False
+        scope = page.get("changeScope")
+        if not isinstance(scope, dict):
+            return False
+        preserve = scope.get("preserve") or []
+        if isinstance(preserve, dict):
+            preserve = list(preserve.keys())
+        if not isinstance(preserve, list):
+            preserve = [preserve]
+        markers = ("单对象详情概览卡片", "详情概览卡片", "对象概览卡片", "对象摘要", "objectsummary", "objectinfo")
+        return any(any(norm(marker) in norm(item) for marker in markers) for item in preserve if str(item).strip())
+
+    @staticmethod
+    def _detail_summary_field_name(value):
+        if isinstance(value, dict):
+            return str(value.get("field") or value.get("name") or "").strip()
+        return str(value or "").strip()
+
+    def check_detail_summary_card(self):
+        """RULE-76：模板声明的单对象详情概览卡片必须登记内部角色并画进每张完整线框。"""
+        src_ref = "references/01-workflow/04-demo-output-spec.md 11.43 单对象详情概览卡片结构还原闭环（RULE-76）"
+        for page, path in self.all_pages:
+            if self._page_reuse_business(page) or self._wireframe_shared_with(page):
+                continue
+            if self._page_override_enabled(page) or self._detail_summary_card_preserved(page):
+                continue
+            template = self._effective_template(self.page_template(page)) or {}
+            template_card = template.get("detailSummaryCard")
+            if not isinstance(template_card, dict):
+                continue
+
+            pid = str(page.get("id") or "")
+            declarations = []
+            page_card = page.get("detailSummaryCard")
+            if isinstance(page_card, dict):
+                declarations.append((page_card, page, f"{path}.detailSummaryCard"))
+            for si, section in enumerate(self.page_sections(page)):
+                if isinstance(section, dict) and isinstance(section.get("detailSummaryCard"), dict):
+                    declarations.append((section["detailSummaryCard"], section,
+                                         f"{path}.sections[{si}].detailSummaryCard"))
+            if not declarations:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_CONTRACT_MISSING", "error",
+                               f"{path}.sections", "模板要求单对象详情概览卡片，但页面未登记卡片内部结构",
+                               "对象摘要区块声明 detailSummaryCard（图标、标题、辅助信息、右侧操作）", "缺失",
+                               source_ref=template_card.get("source") or src_ref,
+                               fix="在 object-summary/object-info 区块补充 detailSummaryCard，并按已精读的 Common Design 单对象详情概览卡片映射业务字段")
+                continue
+
+            card, owner, card_path = declarations[0]
+            expected_component = str(template_card.get("component") or "").strip()
+            actual_component = str(card.get("component") or "").strip()
+            if expected_component and actual_component != expected_component:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_COMPONENT_MISMATCH", "error",
+                               f"{card_path}.component", "单对象详情概览卡片组件与模板不一致",
+                               expected_component, actual_component or "空", source_ref=template_card.get("source") or src_ref,
+                               fix=f"将 detailSummaryCard.component 改为 {expected_component}")
+
+            source = str(card.get("sourceRef") or "").strip()
+            if not source or "#" not in source:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_SOURCE_MISSING", "error",
+                               f"{card_path}.sourceRef", "卡片结构缺少可定位的 Common Design 来源锚点",
+                               "<Common Design 文档路径>#<单对象详情概览卡片章节>", source or "空",
+                               source_ref=template_card.get("source") or src_ref,
+                               fix="读取 Common Design 单对象详情概览卡片原文，并填写带 # 章节锚点的 sourceRef")
+
+            icon_field = self._detail_summary_field_name(card.get("icon") or card.get("iconField"))
+            if not icon_field:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_ICON_MISSING", "error",
+                               f"{card_path}.icon.field", "卡片未映射左侧对象图标",
+                               "icon.field 为非空业务字段或图标语义", "空", source_ref=src_ref,
+                               fix="填写 icon.field，并在线框左侧画出 [图标] 与对象图标语义")
+
+            title_field = self._detail_summary_field_name(card.get("title") or card.get("titleField"))
+            if not title_field:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_TITLE_MISSING", "error",
+                               f"{card_path}.title.field", "卡片未映射第一行对象名称标题",
+                               "title.field 为非空对象名称字段", "空", source_ref=src_ref,
+                               fix="填写 title.field，并把对象名称标题画在图标右侧第一行")
+
+            supporting_raw = card.get("supportingFields")
+            supporting = ([self._detail_summary_field_name(item) for item in supporting_raw]
+                          if isinstance(supporting_raw, list) else [])
+            supporting = [item for item in supporting if item]
+            max_supporting = int(template_card.get("maxSupportingFields") or 0)
+            supporting_invalid = (not isinstance(supporting_raw, list) or not supporting
+                                  or len(supporting) != len(supporting_raw)
+                                  or (max_supporting and len(supporting) > max_supporting))
+            if supporting_invalid:
+                expected = f"1-{max_supporting} 个非空辅助字段" if max_supporting else "非空辅助字段数组"
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_SUPPORTING_MISSING", "error",
+                               f"{card_path}.supportingFields", "卡片辅助信息声明为空、含空项或超过模板上限",
+                               expected, str(supporting_raw), source_ref=src_ref,
+                               fix="补充最关键的辅助信息字段，并遵守注册表 maxSupportingFields 上限")
+
+            expected_placement = str(template_card.get("actionPlacement") or "").strip()
+            actual_placement = str(card.get("actionPlacement") or "").strip()
+            if expected_placement and actual_placement != expected_placement:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_ACTION_PLACEMENT_MISMATCH", "error",
+                               f"{card_path}.actionPlacement", "对象级操作位置与模板不一致",
+                               expected_placement, actual_placement or "空", source_ref=src_ref,
+                               fix=f"将 actionPlacement 改为 {expected_placement}，并在线框卡片右侧画出操作")
+
+            actions = owner.get("actions") if isinstance(owner, dict) else []
+            actions = actions if isinstance(actions, list) else []
+            action_names = [self._action_row_name(item) for item in actions]
+            action_names = [name for name in action_names if name]
+            action_exempt = str(card.get("actionExemptReason") or "").strip()
+            if not action_names and not action_exempt:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_ACTIONS_MISSING", "error",
+                               f"{card_path.rsplit('.', 1)[0]}.actions", "卡片没有对象级操作，也未声明只读豁免原因",
+                               "同区块 actions 非空，或 detailSummaryCard.actionExemptReason 说明只读原因", "缺失",
+                               source_ref=src_ref,
+                               fix="把对象级操作写入同区块 actions；确实只读时填写 actionExemptReason，禁止静默漏掉右侧操作区")
+
+            ascii_sources = self._page_ascii_texts(page)
+            if not ascii_sources:
+                self.add_error(pid, "DETAIL_SUMMARY_CARD_NOT_DRAWN", "error",
+                               f"{path}.wireframe", "单对象详情概览卡片没有任何可检查的 ASCII 线框",
+                               "主线框或完整变体画出独立卡片内部结构", "缺失", source_ref=src_ref,
+                               fix="补充线框，并画出左侧图标、标题首行、辅助信息次行和右侧操作")
+                continue
+
+            visible_limit = int(template_card.get("maxVisibleActions") or 0)
+            for ascii_path, ascii_text in ascii_sources:
+                lines = [line for line in str(ascii_text).splitlines() if line.strip()]
+                missing_roles = []
+                icon_tokens = tuple(token for token in (icon_field, "[图标]", "[对象图标]", "对象图标") if token)
+                if icon_field and not any(token in ascii_text for token in icon_tokens):
+                    missing_roles.append("左侧图标")
+                if title_field and title_field not in ascii_text:
+                    missing_roles.append(f"标题字段 {title_field}")
+                if supporting and not any(field in ascii_text for field in supporting):
+                    missing_roles.append("辅助信息")
+                if action_names and not any(name in ascii_text for name in action_names):
+                    missing_roles.append("右侧操作")
+                if missing_roles:
+                    self.add_error(pid, "DETAIL_SUMMARY_CARD_NOT_DRAWN", "error",
+                                   f"{path}.{ascii_path}", "线框中的单对象详情概览卡片内部结构不完整",
+                                   "左侧图标、对象名称标题、辅助信息、右侧已声明操作均可辨识",
+                                   "缺少：" + "、".join(missing_roles), source_ref=src_ref,
+                                   fix="按 Common Design 卡片原文补画内部角色；不要只保留 object-summary 区域名")
+
+                title_lines = {i for i, line in enumerate(lines) if title_field and title_field in line}
+                support_lines = {i for i, line in enumerate(lines) if supporting and any(field in line for field in supporting)}
+                if title_lines and icon_field:
+                    icon_is_left = False
+                    for line_index in title_lines:
+                        line = lines[line_index]
+                        title_pos = line.find(title_field)
+                        icon_positions = [line.find(token) for token in icon_tokens if token in line]
+                        if any(0 <= pos < title_pos for pos in icon_positions):
+                            icon_is_left = True
+                            break
+                    if not icon_is_left:
+                        self.add_error(pid, "DETAIL_SUMMARY_CARD_NOT_DRAWN", "error",
+                                       f"{path}.{ascii_path}", "对象图标未与对象名称标题同行并位于其左侧",
+                                       "[图标] 位于对象名称标题左侧第一列", "图标位置不符合卡片结构",
+                                       source_ref=src_ref,
+                                       fix="将对象图标移到标题同一行左侧，标题与辅助信息保持上下两层")
+                if title_lines and action_names:
+                    action_is_right = False
+                    for line_index in title_lines:
+                        line = lines[line_index]
+                        title_pos = line.find(title_field)
+                        action_positions = [line.find(name) for name in action_names if name in line]
+                        if any(pos > title_pos for pos in action_positions):
+                            action_is_right = True
+                            break
+                    if not action_is_right:
+                        self.add_error(pid, "DETAIL_SUMMARY_CARD_ACTION_PLACEMENT_MISMATCH", "error",
+                                       f"{path}.{ascii_path}", "已声明对象级操作没有画在对象名称标题右侧",
+                                       "对象名称标题首行右侧出现至少一个已声明操作", "操作不在标题右侧",
+                                       source_ref=src_ref,
+                                       fix="把对象级操作移到卡片首行右侧；操作内容仍以同区块 actions 为准")
+                if title_lines and support_lines and not any(s > t for t in title_lines for s in support_lines):
+                        self.add_error(pid, "DETAIL_SUMMARY_CARD_STRUCTURE_FLATTENED", "error",
+                                       f"{path}.{ascii_path}", "辅助信息未位于对象名称标题下方，卡片信息层级丢失",
+                                       "标题位于第一行、辅助信息位于下一行（空间不足可继续换行）",
+                                       "辅助信息与标题同一行或位于标题上方", source_ref=src_ref,
+                                       fix="把对象名称标题与辅助信息拆成上下两层，并保留左图标与右操作区")
+                if visible_limit and len(action_names) > visible_limit and "更多" not in ascii_text:
+                    self.add_error(pid, "DETAIL_SUMMARY_CARD_MORE_MISSING", "warning",
+                                   f"{path}.{ascii_path}", "对象级操作超过模板可见上限，但线框未画“更多”收纳",
+                                   f"超过 {visible_limit} 个操作时出现“更多”下拉", f"操作数 {len(action_names)}",
+                                   source_ref=src_ref,
+                                   fix="在线框右侧保留可见操作，并用 [更多▼] 收纳其余操作")
+
     def _idx(self, page):
         for i, p in enumerate(self.data.get("pages", [])):
             if p is page:
@@ -6285,6 +7403,10 @@ class Validator:
         self.check_wireframe_flat_filter_order()
         # ---- 概览区形态还原闭环（RULE-69）：概览区块形态声明与线框痕迹对账（条件式，概览模板/概览区域启用）----
         self.check_overview_style()
+        # ---- 单对象详情概览卡片结构还原（RULE-76）：模板强结构的角色声明与每张完整线框对账 ----
+        self.check_detail_summary_card()
+        # ---- 视觉表达推导闭环（RULE-75）：信息设计完成后，按页面/区块条件式启用 ----
+        self.check_visual_design()
         # ---- 区域规范精读闭环（RULE-70）：表格/概览/树区块存在时对应规范文档必须已精读（存在性触发）----
         self.check_region_basis_reading()
         # ---- 表格行内操作收纳检验（RULE-71）：行内操作超阈值未收纳提醒 ----
@@ -6317,6 +7439,8 @@ class Validator:
         self.check_design_references()
         # ---- 需求理解与页面设计追溯（RULE-42）：任务绑定/结果反馈/判断区块字段用途/来源合法性 ----
         self.check_requirement_trace()
+        # ---- 需求项落位闭环（RULE-77）：每个需求交付项必须绑定页面/区块/交付方式 ----
+        self.check_requirement_coverage()
         # ---- 设计依据一致性（RULE-43）：读未读/模板覆盖落地/反向登记（条件式，声明 designContext 时启用）----
         self.check_design_basis_consistency()
         # ---- 未核验实现细节隔离（RULE-44）：partial/unavailable 时禁止未核验真实代码对象作设计结论 ----
@@ -6325,6 +7449,8 @@ class Validator:
         self.check_requirement_entry_points()
         # ---- 页面定位证据闭环（RULE-53）：被定位的既有页面须携带可核验身份证据（禁止文件名定位）----
         self.check_page_identity()
+        # ---- 既有页面身份契约（RULE-78）：modify-existing/data-only 必须绑定当前页面身份 ----
+        self.check_existing_page_identity()
         # ---- 组件形态描述闭环（RULE-54）：多形态组件须写明选用形态（条件式，字段声明 formCandidates 时启用）----
         self.check_component_form()
         # ---- 组件编号覆盖对账（RULE-73）：coverage 声明后编号必填/矛盾存在性对账（条件式，warning）----
@@ -6340,6 +7466,12 @@ class Validator:
         self.check_template_sync()
         self.check_carrier_sweep()
         self.check_change_sync()
+        # ---- 已有页面增量修改边界（RULE-74）：范围、Coding 声明与线框标记三处一致 ----
+        self.check_existing_page_change_boundary()
+        # ---- 数据/状态-only 变更闭环（RULE-79）：仅允许数据、状态、映射和已有条件分支变更 ----
+        self.check_data_only_change()
+        # ---- Design Skill 主题契约闭环（RULE-80）：Common/Product Theme 发现、解析、锁定与落位 ----
+        self.check_theme_contracts()
         # ---- Feature 契约落位闭环（RULE-68）：CD Feature 功能契约保留/调整/禁止三级约束对账（条件式）----
         self.check_feature_contract()
         self.check_footer_ascii_order()

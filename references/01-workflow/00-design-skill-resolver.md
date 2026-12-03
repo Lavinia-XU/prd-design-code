@@ -98,6 +98,21 @@ Design Skill 的读取采用“索引优先、Reference 按需”的方式。
 - 组件映射优先级：读取 Component 层时，匹配 Product Design 且其 Component 层（或 coverage 中 capability 为 `component` / `pattern` 的能力）已登记该业务封装组件时，组件名与用法以 Product Design 为准，并登记 `source=product-design` + `ability`；未登记时以 Common Design 组件映射表为准；严禁将组件名一律写死为 Common Design 通用组件。Pattern 层输出的 `component_requirements` 必须回填到页面 `componentContract.patternComponents`，并同步登记 `codingGuide.designReferences` 对应 ability 依据。
 - 组件形态（variant）两层来源：**命名/枚举**以 Common Design 组件映射（`common-design/references/05-components/idux-component-map.md` 的组件锚点）为准；**形态选择依据**以 Common Design widget patterns（`common-design/references/03-patterns/03-widget-patterns/`，目录级索引 `#*` + 命中控件对应文件精读）为准，Product Design 侧 pattern 文档同等可用。两层依据都必须在页面 `codingGuide.designReferences` 锚点级登记并在 `readLedger` 命中 `status=read`（`index-only` 不算已读），否则 RULE-54 以 `COMPONENT_FORM_SOURCE_UNREAD` / `COMPONENT_FORM_RULE_UNREAD` 告警；形态候选与选用形态须取自组件映射的登记形态，禁止自造形态名。
 
+### 3.1.1 Theme 统一解析与下游锁定（强制）
+
+Theme 层不沿用普通能力的“命中才读一个 Reference”口径。只要 Common Design 已加载或 Product Design 已匹配，就必须先读取各 Skill 实际提供的 Theme Index / 主题目录，并对目录中的**每个候选主题**逐项判定 `hit / not-hit / ambiguous`，不能只登记最终命中的主题，也不能只扫描 Common Design 而跳过 Product Design。Skill 确实没有 Theme 能力时，仍须保留该 Skill 的空目录快照并填写 `noThemeCapabilityReason`。
+
+统一解析结果写入：
+
+- `designContext.themeResolution.catalogs`：每个已加载 Design Skill 一条目录快照，结构为 `{ skillId, skillType, indexRef, themes, noThemeCapabilityReason? }`；`themes[]` 至少含稳定 `themeId`、名称与主题正文 `reference`。
+- `designContext.themeResolution.sweep`：以 catalogs 为全集逐项登记 `{ skillId, themeId, decision, reason, evidenceRef }`；`hit` 必须精读主题正文，`not-hit` 必须说明不命中理由，`ambiguous` 必须回到待确认问题，未消解前不得冻结页面总览。
+- `designContext.themeResolution.effectiveThemes`：按 `direct / inherit / extend / override` 登记最终有效主题及 `contractRef`。Product Theme 明确 `override` 同层 Common Theme 时，被覆盖项在 sweep 中登记 `disposition=overridden` 与 `overriddenBy`；`extend` 时 Common/Product 两侧主题契约共同生效；禁止用一句“Product Design 优先”替代来源解析。
+- `designContext.themeContracts`：把所有有效主题的页面组合、业务模型与下游约束逐条归一为 `{ contractId, themeId, sourceSkillId, sourceType, sourceRef, layer, strength, requirement, condition, conditionResult, disposition, landingRefs, decisionSource, reason, prohibitedPatterns }`。`strength` 仅使用 `locked / required / conditional / recommended / prohibited`，不得把主题原文的推荐项擅自升级为锁定项。
+
+Product Theme 中的 `prescribed_downstream_contracts`、`locked: true`、必需项、条件项、禁止项和 `unresolved_items` 必须原样传递：Theme 已锁定的 Template / Pattern / Feature / Component / Copy 只允许下游执行和展开，不得重新选型；只有 Theme 未指定或明确列入 `unresolved_items` 的事项，才进入后续能力层决策。locked / required 契约确需调整时，只能依据用户确认或明确需求事实留痕，不得由 AI 或 Coding 阶段静默改变。
+
+Common Design / Product Design **不需要为了本机制强制改造**：只要 Theme Index、主题正文和契约章节可定位，本 Skill 即可从已精读原文归一化上述字段；若 Design Skill 已提供结构化输出契约，则优先原样读取并保留其约束强度、条件和锁定信息。推荐 Design Skill 提供稳定主题 ID、完整目录、适用条件、Coverage 关系、结构化下游契约及原文锚点，以减少归一化歧义；缺少结构化字段不构成跳过主题规则的理由。
+
 ### 3.2 页面模板来源判定与登记（强制）
 
 命中页面模板能力（Template 层）的每个页面，在绘制线框图与生成 HTML 前，必须完成该页的“页面模板来源判定”并登记，不得跳过或在生成 HTML 后才补记：
@@ -191,6 +206,7 @@ Design Context 至少应明确：
 
 - 当前产品；
 - 当前任务命中的设计能力；
+- 统一主题解析：已加载 Common Design 与匹配 Product Design 的完整主题目录快照、逐项命中判断、direct/inherit/extend/override 后的有效主题，以及从有效主题归一得到的 `themeContracts`；所有主题索引、正文和契约锚点均须在 readLedger 中为 `status: read`；
 - 每项能力对应的规则来源（须为 readLedger 中 status: read 的已读文档，index-only 文档不作为依据）；
 - 若存在匹配 Product Design，记录其对 Common Design 的继承关系（inherit / extend / override），并按能力逐项登记；
 - 页面模板层覆盖判定：每类模板页 Product Design 是否声明页面模板 override、判定依据（Product Design 模板文档原文可定位引用，格式`<文档路径>#<章节/模板条目>`）、最终模板来源（product-design / common-design）；未命中页面模板能力的层记录“未命中/不适用”及原因；结构化字段为 `productDesign.coverage`（capability / relation / templateId / name / appliesTo）与页面 `templateContract.templateBase` / `productTemplateRef`；**声明 override 的页面模板须登记 Product Design 定义的模板 ID（`templateId` 字段）与模板中文名（`name` 字段），该模板作为注册表新增模板被命中页面直接采用**；coverage 声明 extend / override 的**任意能力**，其适用页面必须登记同 `ability` 的 product-design 依据（RULE-43 `ABILITY_SOURCE_NOT_REGISTERED`）；
@@ -211,6 +227,8 @@ Design Context 至少应明确：
 - 覆盖（override）→ Product Design 优先；
 - 扩展（extend）→ 优先判断 Common Design 通用规则与 Product Design 补充规则是否可以同时成立；
 - 继承（inherit）→ Common Design 优先。
+
+Theme 冲突必须先在 `themeResolution` 中解析，再进入 Template / Feature / Pattern / Component：Product Theme 明确 `override` 时只保留 Product Theme 为有效来源并登记被覆盖的 Common Theme；`extend` 时两侧契约共同生效；未声明覆盖关系时不得自行把 Common Theme 丢弃。Product Theme 已锁定的下游契约优先于各下游层重新选型，下游内容与锁定契约冲突时回到 Theme 解析或待确认，不得以“更符合通用规范”为由改写。
 
 如果当前代码与 Design Skill 冲突：
 
@@ -244,6 +262,9 @@ AI可以基于当前用户目标、业务任务和已有代码进行合理补齐
 - 本需求命中的设计能力是否完整；
 - 所需 Reference 是否已实际读取并**按锚点**登记到 readLedger（status: read），是否存在仅凭索引 / 摘要（index-only）、或引用从未精读章节作为设计依据的情况；
 - 若存在匹配 Product Design，inherit / extend / override 是否已逐能力解析，且声明 extend / override 的能力是否已在对应页面登记同 `ability` 的 product-design 依据；
+- Common Design 与匹配 Product Design 的 Theme Index 是否均已读取并完整登记目录快照；目录内每个候选主题是否都有 hit/not-hit/ambiguous 判定，ambiguous 是否已消解；命中主题正文与契约章节是否已精读；
+- `themeResolution` 是否已按 direct/inherit/extend/override 得出有效主题，Product override 是否明确登记被覆盖来源；每个有效主题是否至少形成一条 `themeContracts`，locked/required/条件命中的 conditional 契约是否已有页面、区块或 Coding 落点，prohibited 契约是否已登记禁止模式；
+- Product Theme 声明的下游 locked 契约是否原样传递，Template / Pattern / Feature / Component / Copy 是否没有重新选型；只有未指定或 `unresolved_items` 是否进入下游决策；
 - 页面模板层覆盖判定是否完成并登记：每类模板页是否记录 Product Design 是否声明页面模板 override、最终模板来源与原文可定位依据；是否仅凭索引、摘要或他方转述确定模板结构、覆盖范围、必需区域、区域顺序或 footer 契约；
 - 是否存在尚未解决的规则冲突；
 - 是否存在影响页面结构的待确认问题。

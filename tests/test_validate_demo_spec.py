@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
@@ -36,6 +37,36 @@ REGISTRY = BASE / "references" / "02-template-contracts" / "common-design-templa
 
 def run_validator(payload, strict=True):
     """以子进程方式运行校验脚本，与真实使用方式一致。"""
+    payload = deepcopy(payload)
+    dc = payload.get("designContext") if isinstance(payload, dict) else None
+    if isinstance(dc, dict) and "themeResolution" not in dc:
+        catalogs = []
+        common = dc.get("commonDesign") if isinstance(dc.get("commonDesign"), dict) else {}
+        product = dc.get("productDesign") if isinstance(dc.get("productDesign"), dict) else {}
+        fixture_refs = []
+        if common.get("read") is True:
+            skill_id = str(common.get("skillId") or "common-design")
+            index_ref = "common-design/SKILL.md#theme-index-test-fixture"
+            catalogs.append({
+                "skillId": skill_id, "skillType": "common-design", "indexRef": index_ref,
+                "themes": [], "noThemeCapabilityReason": "非主题规则单元测试夹具",
+            })
+            fixture_refs.append({"ref": index_ref, "status": "read"})
+        if product.get("matched") is True and product.get("skillId"):
+            skill_id = str(product.get("skillId"))
+            index_ref = f"{skill_id}/SKILL.md#theme-index-test-fixture"
+            catalogs.append({
+                "skillId": skill_id, "skillType": "product-design", "indexRef": index_ref,
+                "themes": [], "noThemeCapabilityReason": "非主题规则单元测试夹具",
+            })
+            fixture_refs.append({"ref": index_ref, "status": "read"})
+        if catalogs:
+            dc["themeResolution"] = {
+                "status": "resolved", "catalogs": catalogs, "sweep": [], "effectiveThemes": [],
+                "noThemeReason": "当前测试不覆盖主题能力",
+            }
+            dc.setdefault("themeContracts", [])
+            dc.setdefault("readLedger", []).extend(fixture_refs)
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
         tmp_path = f.name
@@ -243,7 +274,7 @@ def drawer_detail_page(**overrides):
             "optionalRegions": [],
             "regionOrder": ["drawer-shell", "drawer-header", "object-summary", "detail-content", "drawer-footer"],
             "footerContract": {"required": True, "alignment": "left", "buttonOrder": ["close"]},
-            "componentContract": {"shell": ["IxDrawer"], "object-summary": ["IxDescriptions"]},
+            "componentContract": {"shell": ["IxDrawer"], "object-summary": ["IxCard"]},
             "wireframeContract": {},
             "override": {"enabled": False, "source": "", "reason": "", "affectedRules": []},
         },
@@ -265,12 +296,40 @@ def drawer_detail_page(**overrides):
                 {"id": "drawer-footer", "templateRegion": "drawer-footer", "position": "bottom", "required": True, "content": "底部操作：关闭"},
             ],
             "variants": [],
-            "ascii": "抽屉标题/对象摘要/详情描述列表/底部关闭",
+            "ascii": (
+                "┌────────────────────────────────────────────┐\n"
+                "│ 抽屉标题：策略详情                    [×] │\n"
+                "├────────────────────────────────────────────┤\n"
+                "│ ┌─ 单对象详情概览卡片 ───────────────────┐ │\n"
+                "│ │ [图标] 策略名称 策略A           [编辑] │ │\n"
+                "│ │        状态 启用  策略类型 终端防护     │ │\n"
+                "│ └───────────────────────────────────────┘ │\n"
+                "├────────────────────────────────────────────┤\n"
+                "│ 详情内容：描述；更新时间                 │\n"
+                "├────────────────────────────────────────────┤\n"
+                "│ [关闭]                                    │\n"
+                "└────────────────────────────────────────────┘"
+            ),
         },
         "sections": [
+            {"id": "object-summary", "title": "对象摘要", "type": "object-summary",
+             "detailSummaryCard": {
+                 "component": "IxCard",
+                 "sourceRef": "common-design/references/02-template/01-page-types.md#21-单对象详情概览卡片",
+                 "icon": {"field": "策略类型图标"},
+                 "title": {"field": "策略名称"},
+                 "supportingFields": ["状态", "策略类型"],
+                 "actionPlacement": "right",
+             },
+             "cardFields": [{"name": "策略名称", "iduxComponent": "IxText"},
+                            {"name": "状态", "iduxComponent": "IxText"},
+                            {"name": "策略类型", "iduxComponent": "IxText"}],
+             "actions": [{"name": "编辑", "trigger": "链接文本按钮", "component": "IxButton",
+                          "fields": ["策略名称", "状态", "策略类型"], "feedback": "打开编辑容器",
+                          "source": "requirement"}]},
             {"title": "基本信息", "type": "detail",
-             "detailFields": [{"name": "策略名称", "iduxComponent": "IxText"},
-                              {"name": "描述", "iduxComponent": "IxText"}]},
+             "detailFields": [{"name": "描述", "iduxComponent": "IxText"},
+                              {"name": "更新时间", "iduxComponent": "IxText"}]},
         ],
         "footerActions": [],
         "codingGuide": {
@@ -1489,6 +1548,7 @@ class TestValidateDemoSpec(unittest.TestCase):
         """概览卡片(cardFields)字段又出现在详情描述列表 -> RULE-49 DETAIL_FIELD_DUPLICATE 告警。"""
         detail = drawer_detail_page()
         detail["cardFields"] = [{"name": "策略名称"}, {"name": "状态"}]
+        detail["sections"][-1]["detailFields"].append({"name": "策略名称", "iduxComponent": "IxText"})
         code, report = run_validator(make_spec(self._table_with_detail(detail)), strict=True)
         self.assertIn("DETAIL_FIELD_DUPLICATE", warning_codes(report))
 
@@ -1496,6 +1556,7 @@ class TestValidateDemoSpec(unittest.TestCase):
         """声明 detailSummaryFields 且该字段在描述列表重复 -> RULE-49 告警。"""
         detail = drawer_detail_page()
         detail["detailSummaryFields"] = ["策略名称"]
+        detail["sections"][-1]["detailFields"].append({"name": "策略名称", "iduxComponent": "IxText"})
         code, report = run_validator(make_spec(self._table_with_detail(detail)), strict=True)
         self.assertIn("DETAIL_FIELD_DUPLICATE", warning_codes(report))
 
@@ -1503,6 +1564,7 @@ class TestValidateDemoSpec(unittest.TestCase):
         """detailDedupExempt 豁免的字段不触发去重告警。"""
         detail = drawer_detail_page()
         detail["detailSummaryFields"] = ["策略名称"]
+        detail["sections"][-1]["detailFields"].append({"name": "策略名称", "iduxComponent": "IxText"})
         detail["detailDedupExempt"] = {"策略名称": "需在详情中可编辑，属有意重复"}
         code, report = run_validator(make_spec(self._table_with_detail(detail)), strict=True)
         self.assertNotIn("DETAIL_FIELD_DUPLICATE", warning_codes(report))
@@ -1884,6 +1946,15 @@ class TestValidateDemoSpec(unittest.TestCase):
             "designInferences": [],
             "aiFillItems": [],
             "gaps": [],
+            "requirementCoverage": [{
+                "id": "REQ-01",
+                "requirement": "完成事件处置页面展示",
+                "surfaceType": "new-page",
+                "deliveryMode": "new-page",
+                "targetPageId": "P01",
+                "landingRefs": ["P01#页面主体"],
+                "reason": "主任务页面承载",
+            }],
         }
         model.update(extra)
         return model
@@ -2001,6 +2072,162 @@ class TestValidateDemoSpec(unittest.TestCase):
         self.assertFalse(any(e.get("errorCode", "").startswith("REQ_TRACE_") for e in report.get("errors", [])))
         self.assertFalse(any(w.get("errorCode", "").startswith("REQ_TRACE_") for w in report.get("warnings", [])))
 
+    # ---- RULE-77 需求项落位闭环 ----
+
+    def test_requirement_coverage_missing_fails(self):
+        spec = make_spec([self._bound_page()])
+        spec["requirementUnderstanding"] = self._trace_model(
+            tasks=[{"id": "T01", "actor": "处置员", "action": "处置事件", "outcome": "处置成功"}],
+            requirementCoverage=[])
+        code, report = run_validator(spec, strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("REQUIREMENT_COVERAGE_MISSING", error_codes(report))
+
+    def test_requirement_coverage_target_missing_fails(self):
+        spec = make_spec([self._bound_page()])
+        spec["requirementUnderstanding"] = self._trace_model(
+            tasks=[{"id": "T01", "actor": "处置员", "action": "处置事件", "outcome": "处置成功"}],
+            requirementCoverage=[{
+                "id": "REQ-01", "requirement": "在操作日志页面增加状态数据",
+                "surfaceType": "existing-section", "deliveryMode": "data-only",
+                "targetPageId": "P99", "targetSectionId": "operation-log",
+                "landingRefs": ["P99#operation-log"],
+            }])
+        code, report = run_validator(spec, strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("REQUIREMENT_COVERAGE_TARGET_MISSING", error_codes(report))
+
+    def test_requirement_coverage_existing_overview_fields_missing_fails(self):
+        page = self._data_only_page()
+        page["taskRefs"] = ["T01"]
+        spec = make_spec([page])
+        spec["requirementUnderstanding"] = self._trace_model(
+            tasks=[{"id": "T01", "actor": "处置员", "action": "查看操作日志", "outcome": "识别执行中状态"}],
+            requirementCoverage=[{
+                "id": "REQ-01", "requirement": "在操作日志页面增加执行中状态数据",
+                "surfaceType": "existing-section", "deliveryMode": "data-only",
+                "targetPageId": "P01", "targetSectionId": "表格主体",
+                "landingRefs": ["P01#表格主体"],
+            }])
+        code, report = run_validator(spec, strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("REQUIREMENT_COVERAGE_OVERVIEW_FIELDS_MISSING", error_codes(report))
+
+    def test_requirement_coverage_existing_overview_fields_pass(self):
+        page = self._data_only_page()
+        page["taskRefs"] = ["T01"]
+        spec = make_spec([page])
+        spec["overview"]["pageOverview"][0].update({
+            "navigationPath": "策略管理 / 策略列表",
+            "changeMode": "modify-existing",
+            "deliveryMode": "data-only",
+            "changeSummary": "在原操作日志表格增加执行中状态数据",
+        })
+        spec["requirementUnderstanding"] = self._trace_model(
+            tasks=[{"id": "T01", "actor": "处置员", "action": "查看操作日志", "outcome": "识别执行中状态"}],
+            requirementCoverage=[{
+                "id": "REQ-01", "requirement": "在操作日志页面增加执行中状态数据",
+                "surfaceType": "existing-section", "deliveryMode": "data-only",
+                "targetPageId": "P01", "targetSectionId": "表格主体",
+                "landingRefs": ["P01#表格主体"],
+            }])
+        code, report = run_validator(spec, strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertNotIn("REQUIREMENT_COVERAGE_OVERVIEW_MISSING", error_codes(report))
+        self.assertNotIn("REQUIREMENT_COVERAGE_OVERVIEW_FIELDS_MISSING", error_codes(report))
+
+    def test_requirement_coverage_passes(self):
+        spec = make_spec([self._bound_page(["T01"])])
+        spec["requirementUnderstanding"] = self._trace_model(
+            tasks=[{"id": "T01", "actor": "处置员", "action": "处置事件", "outcome": "处置成功"}])
+        code, report = run_validator(spec, strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertFalse(any(str(item.get("errorCode", "")).startswith("REQUIREMENT_COVERAGE_")
+                             for item in report.get("errors", [])))
+
+    # ---- RULE-78 既有页面身份契约 ----
+
+    def test_existing_page_identity_missing_fails(self):
+        page = self._existing_change_page()
+        page.pop("existingPageIdentity", None)
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("EXISTING_PAGE_IDENTITY_MISSING", error_codes(report))
+
+    def test_existing_page_identity_passes(self):
+        page = self._existing_change_page()
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertFalse(any(str(item.get("errorCode", "")).startswith("EXISTING_PAGE_IDENTITY_")
+                             for item in report.get("errors", [])))
+
+    def test_existing_page_identity_target_mismatch_fails(self):
+        page = self._existing_change_page()
+        page["existingPageIdentity"]["targetPageId"] = "P99"
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("EXISTING_PAGE_IDENTITY_TARGET_MISMATCH", error_codes(report))
+
+    # ---- RULE-79 数据/状态-only 变更 ----
+
+    @staticmethod
+    def _data_only_page():
+        page = base_page()
+        page["deliveryMode"] = "data-only"
+        page["changeMode"] = "modify-existing"
+        page["existingPageIdentity"] = {
+            "targetPageId": "P01",
+            "evidence": {
+                "navPath": ["策略管理", "策略列表"], "route": "/policy/list",
+                "title": "策略列表", "codeRefs": ["src/pages/policy/index.vue#PolicyPage"],
+                "matchedBy": ["route", "title"], "identitySource": "code",
+            },
+        }
+        page["changeScope"] = {
+            "preserve": ["页面容器", "筛选区", "表格结构", "分页"],
+            "add": [], "modify": [], "remove": [],
+            "dataVariants": ["新增执行中状态日志数据"],
+            "placementNotes": ["继续使用原操作日志区块，位置与 UI 结构不变"],
+        }
+        page["wireframe"]["ascii"] = (
+            "┌────────────────────────────────────────┐\n"
+            "│ 页面容器【保留原有页面内容，不修改】    │\n"
+            "│ 筛选区、表格、分页【保留原有页面内容，不修改】 │\n"
+            "│ 【数据/状态变体：新增执行中状态日志数据】 │\n"
+            "└────────────────────────────────────────┘"
+        )
+        page["codingGuide"]["implementationRules"] = [
+            "本页为已有页面数据/状态变体，只更新 Mock 数据、状态枚举和数据映射；UI 结构与布局保持不变，不得修改原有页面。"
+        ]
+        page["codingGuide"]["pageItems"] = [{
+            "id": "P01-C-DATA", "scope": "state-data", "name": "操作日志表格状态数据映射",
+            "mode": "component-reuse", "mappingStatus": "verified",
+            "target": {"path": "", "export": ""},
+            "requirements": ["增加执行中状态样例，复用已有列表组件条件分支"],
+            "acceptanceCriteria": ["UI 结构与布局不变"],
+        }]
+        return page
+
+    def test_data_only_change_passes(self):
+        code, report = run_validator(make_spec([self._data_only_page()]), strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertFalse(any(str(item.get("errorCode", "")).startswith("DATA_ONLY_")
+                             for item in report.get("errors", [])))
+
+    def test_data_only_requires_variants(self):
+        page = self._data_only_page()
+        page["changeScope"]["dataVariants"] = []
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DATA_ONLY_VARIANTS_MISSING", error_codes(report))
+
+    def test_data_only_structural_item_fails(self):
+        page = self._data_only_page()
+        page["codingGuide"]["pageItems"][0]["mode"] = "new-development"
+        page["codingGuide"]["pageItems"][0]["name"] = "新增页面容器"
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DATA_ONLY_STRUCTURAL_CODING_ITEM", error_codes(report))
 
     # ---- 设计依据一致性（RULE-43，条件式：声明 designContext 时启用）----
     def _design_context(self, **overrides):
@@ -2829,6 +3056,92 @@ class TestValidateDemoSpec(unittest.TestCase):
         code, report = run_validator(make_spec([base_page()]), strict=True)
         all_issues = report.get("errors", []) + report.get("warnings", [])
         self.assertFalse(any(str(i.get("errorCode", "")).startswith("CHANGE_SYNC_") for i in all_issues))
+
+    # ---- 已有页面增量修改边界（RULE-74，条件式）----
+
+    @staticmethod
+    def _existing_change_page():
+        page = base_page()
+        page["changeMode"] = "modify-existing"
+        page["existingPageIdentity"] = {
+            "targetPageId": "P01",
+            "evidence": {
+                "navPath": ["策略管理", "策略列表"],
+                "route": "/policy/list",
+                "title": "策略列表",
+                "codeRefs": ["src/pages/policy/index.vue#PolicyPage"],
+                "matchedBy": ["route", "title"],
+                "identitySource": "code",
+            },
+        }
+        page["changeScope"] = {
+            "preserve": ["标题栏", "筛选区", "工具栏", "分页"],
+            "add": ["风险处置配置区"],
+            "modify": ["表格主体"],
+            "remove": [],
+            "placementNotes": ["风险处置配置区位于表格主体之后、分页之前"],
+        }
+        page["wireframe"]["ascii"] = (
+            "┌────────────────────────────────────────┐\n"
+            "│ 标题栏【保留原有页面内容，不修改】    │\n"
+            "│ 筛选区【保留原有页面内容，不修改】    │\n"
+            "│ 工具栏【保留原有页面内容，不修改】    │\n"
+            "│ 【本次修改：表格主体】                │\n"
+            "│ 策略名称 | 所属分区 | 操作            │\n"
+            "│ 【本次新增：风险处置配置区】          │\n"
+            "│ 处置方式 [自动隔离]                   │\n"
+            "│ 分页【保留原有页面内容，不修改】      │\n"
+            "└────────────────────────────────────────┘"
+        )
+        page["codingGuide"]["implementationRules"] = [
+            "本页为已有页面增量修改，只实现本次新增/修改项；未列入变更范围的结构、字段、交互、样式和数据逻辑保持原样。"
+        ]
+        page["codingGuide"]["acceptanceCriteria"] = [
+            "保留区域无非需求改动", "新增内容位置正确", "原有关键操作继续可用"
+        ]
+        return page
+
+    def test_existing_change_boundary_passes(self):
+        page = self._existing_change_page()
+        code, report = run_validator(make_spec([page]), strict=True)
+        issues = report.get("errors", []) + report.get("warnings", [])
+        self.assertFalse(any(str(i.get("errorCode", "")).startswith("EXISTING_CHANGE_") for i in issues))
+
+    def test_existing_change_scope_invalid_fails(self):
+        page = self._existing_change_page()
+        page["changeScope"]["preserve"] = []
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("EXISTING_CHANGE_SCOPE_INVALID", error_codes(report))
+
+    def test_existing_change_coding_boundary_missing_fails(self):
+        page = self._existing_change_page()
+        page["codingGuide"]["implementationRules"] = ["复用已有页面框架"]
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("EXISTING_CHANGE_CODING_BOUNDARY_MISSING", error_codes(report))
+
+    def test_existing_change_wireframe_marker_missing_fails(self):
+        page = self._existing_change_page()
+        page["wireframe"]["ascii"] = page["wireframe"]["ascii"].replace(
+            "【保留原有页面内容，不修改】", "原有内容")
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("EXISTING_CHANGE_WIREFRAME_MARKER_MISSING", error_codes(report))
+
+    def test_existing_change_item_not_drawn_fails(self):
+        page = self._existing_change_page()
+        page["changeScope"]["add"] = ["联动策略区"]
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("EXISTING_CHANGE_ITEM_NOT_DRAWN", error_codes(report))
+
+    def test_existing_change_placement_missing_fails(self):
+        page = self._existing_change_page()
+        page["changeScope"]["placementNotes"] = []
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertIn("EXISTING_CHANGE_PLACEMENT_MISSING", error_codes(report))
+
+    def test_existing_change_absent_skips(self):
+        code, report = run_validator(make_spec([base_page()]), strict=True)
+        issues = report.get("errors", []) + report.get("warnings", [])
+        self.assertFalse(any(str(i.get("errorCode", "")).startswith("EXISTING_CHANGE_") for i in issues))
 
     # ---- 小i提示内容义务（RULE-67，条件式）：有小i必须写明提示内容 ----
 
@@ -4016,10 +4329,10 @@ class TestValidateDemoSpec(unittest.TestCase):
     def _detail_action_page(self, summary_actions, footer_actions, exempt=None):
         """详情抽屉：顶部概览卡片（summary-card）声明操作 + 底部按钮栏，用于 RULE-58 测试。"""
         page = drawer_detail_page()
-        summary = {"title": "对象摘要", "type": "summary-card",
-                   "cardFields": [{"name": "策略名称", "iduxComponent": "IxText"}],
-                   "actions": list(summary_actions)}
-        page["sections"] = [summary] + list(page["sections"])
+        summary = page["sections"][0]
+        summary["actions"] = list(summary_actions)
+        if not summary_actions:
+            summary["detailSummaryCard"]["actionExemptReason"] = "当前测试场景不配置对象级操作"
         page["footerActions"] = list(footer_actions)
         if exempt is not None:
             page["detailActionDedupExempt"] = list(exempt)
@@ -4887,7 +5200,7 @@ class TestWireframeTemplateRegion(unittest.TestCase):
         page["templateContract"]["baseTemplateId"] = "detail-drawer"
         page["templateContract"]["requiredRegions"] = ["drawer-shell", "drawer-header", "object-summary", "detail-content"]
         page["templateContract"]["regionOrder"] = ["drawer-shell", "drawer-header", "object-summary", "detail-content"]
-        page["templateContract"]["componentContract"] = {"shell": ["IxDrawer"], "object-summary": ["IxDescriptions"]}
+        page["templateContract"]["componentContract"] = {"shell": ["IxDrawer"], "object-summary": ["IxCard"]}
         page["wireframe"]["templateId"] = "detail-drawer"
         page["wireframe"]["regions"] = [
             {"id": "drawer-header", "templateRegion": "drawer-header", "position": "top", "required": True, "content": "抽屉标题"},
@@ -4940,6 +5253,386 @@ class TestWireframeTemplateRegion(unittest.TestCase):
         code, report = run_validator(make_spec([page]), strict=True)
         self.assertEqual(code, 0, report)
         self.assertNotIn("WIREFRAME_TEMPLATE_REGION_MISSING", self._codes(report))
+
+
+class TestVisualDesignContract(unittest.TestCase):
+    """RULE-75：信息设计后的页面/区块级视觉增强契约。"""
+
+    @staticmethod
+    def _enhanced_target(section_id="表格主体"):
+        return {
+            "sectionId": section_id,
+            "mode": "enhanced",
+            "reason": "区块包含状态和优先级，需要形成清晰视觉重点",
+            "informationTraits": ["status", "priority"],
+            "visualIntent": "帮助用户快速识别高优先级对象",
+            "selectedExpression": ["重点状态摘要", "分组状态表达"],
+            "dataMapping": [
+                {"data": "策略名称", "expression": "重点对象摘要", "purpose": "识别当前对象"},
+            ],
+            "implementationConstraints": ["不改变表格字段和操作契约"],
+        }
+
+    def test_visual_design_section_passes(self):
+        page = base_page()
+        page["visualDesign"] = {
+            "scope": "section", "defaultMode": "standard",
+            "targets": [self._enhanced_target()],
+        }
+        page["codingGuide"]["visualImplementationRules"] = [
+            "只增强表格主体的信息重点，不改变筛选、分页、字段和操作契约",
+        ]
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertNotIn("VISUAL_DESIGN_CONTRACT_MISSING", error_codes(report))
+
+    def test_visual_design_missing_mapping_fails(self):
+        page = base_page()
+        target = self._enhanced_target()
+        target["dataMapping"] = []
+        page["visualDesign"] = {"targets": [target]}
+        page["codingGuide"]["visualImplementationRules"] = ["复用现有组件和主题 Token"]
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("VISUAL_DESIGN_MAPPING_MISSING", error_codes(report))
+
+    def test_visual_design_unknown_section_fails(self):
+        page = base_page()
+        page["visualDesign"] = {"targets": [self._enhanced_target("不存在的概览区")]}
+        page["codingGuide"]["visualImplementationRules"] = ["复用现有组件和主题 Token"]
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("VISUAL_DESIGN_TARGET_UNKNOWN", error_codes(report))
+
+    def test_visual_design_standard_skips(self):
+        page = base_page()
+        page["visualDesign"] = {"scope": "page", "mode": "standard"}
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertFalse(any(code.startswith("VISUAL_DESIGN_") for code in error_codes(report)))
+
+    def test_visual_design_preserve_conflict_fails(self):
+        page = base_page()
+        page["changeMode"] = "modify-existing"
+        page["existingPageIdentity"] = {
+            "targetPageId": page["id"],
+            "evidence": {
+                "navPath": ["策略管理", "策略列表"], "route": "/policy/list",
+                "title": page.get("name", "策略列表"),
+                "codeRefs": ["src/pages/policy/index.vue#PolicyPage"],
+                "matchedBy": ["route", "title"], "identitySource": "code",
+            },
+        }
+        page["changeScope"] = {
+            "preserve": ["表格主体"], "add": ["筛选说明"], "modify": [], "remove": [],
+            "placementNotes": ["筛选说明位于筛选区下方"],
+        }
+        page["visualDesign"] = {"targets": [self._enhanced_target("表格主体")]}
+        page["codingGuide"]["visualImplementationRules"] = ["不得改动 preserve 区域"]
+        code, report = run_validator(make_spec([page]), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("VISUAL_DESIGN_PRESERVE_CONFLICT", error_codes(report))
+
+
+class TestDetailSummaryCardContract(unittest.TestCase):
+    """RULE-76：单对象详情概览卡片内部结构与完整线框对账。"""
+
+    @staticmethod
+    def _spec(page):
+        host = base_page()
+        host["operations"] = [
+            {"id": "OP-D01", "action": "open-container", "label": "查看详情", "trigger": "行内操作",
+             "targetPageId": page.get("id", "D01"), "targetContainerType": "drawer", "confirm": False},
+        ]
+        return make_spec([host, page])
+
+    @staticmethod
+    def _all_codes(report):
+        return error_codes(report) | warning_codes(report)
+
+    def test_detail_summary_card_passes(self):
+        code, report = run_validator(self._spec(drawer_detail_page()), strict=True)
+        codes = self._all_codes(report)
+        self.assertFalse(any(item.startswith("DETAIL_SUMMARY_CARD_") for item in codes), report)
+        self.assertEqual(code, 0, report)
+
+    def test_detail_summary_card_contract_missing_fails(self):
+        page = drawer_detail_page()
+        page["sections"][0].pop("detailSummaryCard")
+        code, report = run_validator(self._spec(page), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DETAIL_SUMMARY_CARD_CONTRACT_MISSING", error_codes(report))
+
+    def test_detail_summary_card_role_missing_fails(self):
+        page = drawer_detail_page()
+        page["sections"][0]["detailSummaryCard"]["icon"] = {}
+        code, report = run_validator(self._spec(page), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DETAIL_SUMMARY_CARD_ICON_MISSING", error_codes(report))
+
+    def test_detail_summary_card_not_drawn_fails(self):
+        page = drawer_detail_page()
+        page["wireframe"]["ascii"] = (
+            "┌────────────────────────────┐\n"
+            "│ 抽屉标题：策略详情     [×] │\n"
+            "├────────────────────────────┤\n"
+            "│ 对象摘要：策略A             │\n"
+            "├────────────────────────────┤\n"
+            "│ 详情内容：描述、更新时间    │\n"
+            "└────────────────────────────┘"
+        )
+        code, report = run_validator(self._spec(page), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DETAIL_SUMMARY_CARD_NOT_DRAWN", error_codes(report))
+
+    def test_detail_summary_card_flattened_fails(self):
+        page = drawer_detail_page()
+        page["wireframe"]["ascii"] = (
+            "┌────────────────────────────────────────┐\n"
+            "│ 抽屉标题：策略详情                 [×] │\n"
+            "├────────────────────────────────────────┤\n"
+            "│ [图标] 策略名称 策略A 状态 启用 [编辑] │\n"
+            "├────────────────────────────────────────┤\n"
+            "│ 详情内容：描述、更新时间               │\n"
+            "└────────────────────────────────────────┘"
+        )
+        code, report = run_validator(self._spec(page), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DETAIL_SUMMARY_CARD_STRUCTURE_FLATTENED", error_codes(report))
+
+    def test_detail_summary_card_action_position_fails(self):
+        page = drawer_detail_page()
+        page["wireframe"]["ascii"] = (
+            "┌────────────────────────────────────────┐\n"
+            "│ 抽屉标题：策略详情                 [×] │\n"
+            "├────────────────────────────────────────┤\n"
+            "│ [编辑] [图标] 策略名称 策略A           │\n"
+            "│               状态 启用  策略类型 防护 │\n"
+            "├────────────────────────────────────────┤\n"
+            "│ 详情内容：描述、更新时间               │\n"
+            "└────────────────────────────────────────┘"
+        )
+        code, report = run_validator(self._spec(page), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DETAIL_SUMMARY_CARD_ACTION_PLACEMENT_MISMATCH", error_codes(report))
+
+    def test_detail_summary_card_variant_missing_fails(self):
+        page = drawer_detail_page()
+        page["wireframe"]["variants"] = [{
+            "id": "tab-log",
+            "ascii": (
+                "┌────────────────────────────────┐\n"
+                "│ 抽屉标题：策略详情         [×] │\n"
+                "├────────────────────────────────┤\n"
+                "│ [图标] 策略名称 策略A    [编辑] │\n"
+                "├────────────────────────────────┤\n"
+                "│ 详情内容：操作记录             │\n"
+                "└────────────────────────────────┘"
+            ),
+        }]
+        code, report = run_validator(self._spec(page), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("DETAIL_SUMMARY_CARD_NOT_DRAWN", error_codes(report))
+
+    def test_detail_summary_card_log_detail_skips(self):
+        page = log_detail_drawer_page()
+        code, report = run_validator(make_spec([log_entry_host_page(), page]), strict=True)
+        self.assertFalse(any(item.startswith("DETAIL_SUMMARY_CARD_") for item in self._all_codes(report)), report)
+
+    def test_detail_summary_card_preserved_existing_skips(self):
+        page = drawer_detail_page()
+        page["sections"][0].pop("detailSummaryCard")
+        page["changeMode"] = "modify-existing"
+        page["existingPageIdentity"] = {
+            "targetPageId": page["id"],
+            "evidence": {
+                "navPath": ["策略管理", "策略详情"], "route": "/policy/detail",
+                "title": page.get("name", "策略详情"),
+                "codeRefs": ["src/pages/policy/detail.vue#PolicyDetail"],
+                "matchedBy": ["route", "title"], "identitySource": "code",
+            },
+        }
+        page["changeScope"] = {
+            "preserve": ["单对象详情概览卡片"],
+            "add": [], "modify": ["基本信息"], "remove": [], "placementNotes": [],
+        }
+        codes = self._all_codes(run_validator(self._spec(page), strict=True)[1])
+        self.assertFalse(any(item.startswith("DETAIL_SUMMARY_CARD_") for item in codes), codes)
+
+
+class TestThemeContract(unittest.TestCase):
+    """RULE-80：Common/Product Theme 发现、来源解析、锁定与落位闭环。"""
+
+    COMMON_INDEX = "common-design/SKILL.md#主题匹配"
+    COMMON_THEME = "common-design/references/01-theme/rule.md#适用场景"
+    COMMON_CONTRACT = "common-design/references/01-theme/rule.md#页面组合"
+
+    @classmethod
+    def _common_context(cls):
+        return {
+            "commonDesign": {"skillId": "common-design", "read": True},
+            "productDesign": {"matched": False, "skillId": "", "coverage": []},
+            "readLedger": [
+                {"ref": cls.COMMON_INDEX, "status": "read"},
+                {"ref": cls.COMMON_THEME, "status": "read"},
+                {"ref": cls.COMMON_CONTRACT, "status": "read"},
+            ],
+            "themeResolution": {
+                "status": "resolved",
+                "catalogs": [{
+                    "skillId": "common-design", "skillType": "common-design",
+                    "indexRef": cls.COMMON_INDEX,
+                    "themes": [{"themeId": "rule-management", "name": "规则管理", "reference": cls.COMMON_THEME}],
+                }],
+                "sweep": [{
+                    "skillId": "common-design", "themeId": "rule-management", "decision": "hit",
+                    "reason": "需求是规则集合管理", "evidenceRef": cls.COMMON_THEME,
+                }],
+                "effectiveThemes": [{
+                    "themeId": "rule-management", "sourceSkillId": "common-design",
+                    "sourceType": "common-design", "relation": "direct", "contractRef": cls.COMMON_CONTRACT,
+                }],
+            },
+            "themeContracts": [{
+                "contractId": "THEME-C01", "themeId": "rule-management",
+                "sourceSkillId": "common-design", "sourceType": "common-design",
+                "sourceRef": cls.COMMON_CONTRACT, "layer": "page-composition", "strength": "required",
+                "requirement": "规则列表使用表格主体承载", "landingRefs": ["P01#表格主体"],
+                "disposition": "applied",
+            }],
+        }
+
+    def test_theme_resolution_missing_fails(self):
+        spec = make_spec([base_page()])
+        spec["designContext"] = {
+            "commonDesign": {"skillId": "common-design", "read": True},
+            "productDesign": {"matched": False, "skillId": "", "coverage": []},
+            "readLedger": [], "themeResolution": None,
+        }
+        code, report = run_validator(spec, strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("THEME_RESOLUTION_MISSING", error_codes(report))
+
+    def test_theme_sweep_incomplete_fails(self):
+        dc = self._common_context()
+        dc["themeResolution"]["sweep"] = []
+        dc["themeResolution"]["effectiveThemes"] = []
+        dc["themeContracts"] = []
+        code, report = run_validator(make_spec([base_page()], design_context=dc), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("THEME_SWEEP_INCOMPLETE", error_codes(report))
+
+    def test_theme_basis_unread_fails(self):
+        dc = self._common_context()
+        dc["readLedger"] = [{"ref": item["ref"], "status": "index-only"} for item in dc["readLedger"]]
+        code, report = run_validator(make_spec([base_page()], design_context=dc), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("THEME_BASIS_UNREAD", error_codes(report))
+
+    def test_product_theme_override_passes(self):
+        product_index = "aes-product-design/references/02-themes/index.md#主题映射"
+        product_theme = "aes-product-design/references/02-themes/rule-model.md#适用场景"
+        product_contract = "aes-product-design/references/02-themes/rule-model.md#输出契约"
+        dc = self._common_context()
+        dc["productDesign"] = {"matched": True, "skillId": "aes-product-design", "coverage": []}
+        dc["readLedger"].extend([
+            {"ref": product_index, "status": "read"},
+            {"ref": product_theme, "status": "read"},
+            {"ref": product_contract, "status": "read"},
+        ])
+        dc["themeResolution"]["catalogs"].append({
+            "skillId": "aes-product-design", "skillType": "product-design", "indexRef": product_index,
+            "themes": [{"themeId": "aes-rule-management", "name": "AES规则管理", "reference": product_theme}],
+        })
+        dc["themeResolution"]["sweep"][0].update({
+            "disposition": "overridden", "overriddenBy": "aes-product-design:aes-rule-management",
+        })
+        dc["themeResolution"]["sweep"].append({
+            "skillId": "aes-product-design", "themeId": "aes-rule-management", "decision": "hit",
+            "reason": "匹配 AES 规则治理模型", "evidenceRef": product_theme,
+        })
+        dc["themeResolution"]["effectiveThemes"] = [{
+            "themeId": "aes-rule-management", "sourceSkillId": "aes-product-design",
+            "sourceType": "product-design", "relation": "override", "contractRef": product_contract,
+        }]
+        dc["themeContracts"] = [{
+            "contractId": "THEME-P01", "themeId": "aes-rule-management",
+            "sourceSkillId": "aes-product-design", "sourceType": "product-design",
+            "sourceRef": product_contract, "layer": "page-composition", "strength": "locked",
+            "requirement": "规则列表使用表格主体承载", "landingRefs": ["P01#表格主体"],
+            "disposition": "applied",
+        }]
+        code, report = run_validator(make_spec([base_page()], design_context=dc), strict=True)
+        self.assertEqual(code, 0, report)
+        self.assertFalse(any(str(item.get("errorCode", "")).startswith("THEME_")
+                             for item in report.get("errors", [])))
+
+    def test_product_theme_override_target_invalid_fails(self):
+        product_index = "aes-product-design/references/02-themes/index.md#主题映射"
+        product_theme = "aes-product-design/references/02-themes/rule-model.md#适用场景"
+        product_contract = "aes-product-design/references/02-themes/rule-model.md#输出契约"
+        dc = self._common_context()
+        dc["productDesign"] = {"matched": True, "skillId": "aes-product-design", "coverage": []}
+        dc["readLedger"].extend([
+            {"ref": product_index, "status": "read"},
+            {"ref": product_theme, "status": "read"},
+            {"ref": product_contract, "status": "read"},
+        ])
+        dc["themeResolution"]["catalogs"].append({
+            "skillId": "aes-product-design", "skillType": "product-design", "indexRef": product_index,
+            "themes": [{"themeId": "aes-rule-management", "name": "AES规则管理", "reference": product_theme}],
+        })
+        dc["themeResolution"]["sweep"][0].update({
+            "disposition": "overridden", "overriddenBy": "aes-product-design:missing-theme",
+        })
+        dc["themeResolution"]["sweep"].append({
+            "skillId": "aes-product-design", "themeId": "aes-rule-management", "decision": "hit",
+            "reason": "匹配 AES 规则治理模型", "evidenceRef": product_theme,
+        })
+        dc["themeResolution"]["effectiveThemes"] = [{
+            "themeId": "aes-rule-management", "sourceSkillId": "aes-product-design",
+            "sourceType": "product-design", "relation": "override", "contractRef": product_contract,
+        }]
+        dc["themeContracts"] = [{
+            "contractId": "THEME-P01", "themeId": "aes-rule-management",
+            "sourceSkillId": "aes-product-design", "sourceType": "product-design",
+            "sourceRef": product_contract, "layer": "page-composition", "strength": "locked",
+            "requirement": "规则列表使用表格主体承载", "landingRefs": ["P01#表格主体"],
+            "disposition": "applied",
+        }]
+        code, report = run_validator(make_spec([base_page()], design_context=dc), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("THEME_EFFECTIVE_INVALID", error_codes(report))
+
+    def test_locked_theme_contract_not_landed_fails(self):
+        dc = self._common_context()
+        dc["themeContracts"][0]["strength"] = "locked"
+        dc["themeContracts"][0]["landingRefs"] = ["P99#表格主体"]
+        code, report = run_validator(make_spec([base_page()], design_context=dc), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("THEME_CONTRACT_NOT_LANDED", error_codes(report))
+
+    def test_locked_theme_contract_changed_fails(self):
+        dc = self._common_context()
+        dc["themeContracts"][0].update({
+            "strength": "locked", "disposition": "adjusted", "reason": "AI认为更简洁",
+            "decisionSource": "ai-fill",
+        })
+        code, report = run_validator(make_spec([base_page()], design_context=dc), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("THEME_LOCKED_CONTRACT_CHANGED", error_codes(report))
+
+    def test_theme_forbidden_pattern_fails(self):
+        page = base_page()
+        page["sections"][2]["description"] = "使用卡片替代表格"
+        dc = self._common_context()
+        dc["themeContracts"][0].update({
+            "strength": "prohibited", "requirement": "禁止使用卡片替代表格",
+            "landingRefs": [], "prohibitedPatterns": ["卡片替代表格"],
+        })
+        code, report = run_validator(make_spec([page], design_context=dc), strict=True)
+        self.assertEqual(code, 1)
+        self.assertIn("THEME_FORBIDDEN_PATTERN", error_codes(report))
 
 
 if __name__ == "__main__":

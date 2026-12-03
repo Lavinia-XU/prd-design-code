@@ -336,8 +336,22 @@
           "IxHeader-prefix"
         ],
         "object-info": [
-          "IxDescriptions"
+          "IxCard"
         ]
+      },
+      "detailSummaryCard": {
+        "region": "object-info",
+        "component": "IxCard",
+        "source": "common-design/references/02-template/01-page-types.md#21-单对象详情概览卡片",
+        "requiredRoles": [
+          "icon",
+          "title",
+          "supporting-fields",
+          "actions"
+        ],
+        "actionPlacement": "right",
+        "maxSupportingFields": 6,
+        "maxVisibleActions": 3
       },
       "footer": {
         "required": false,
@@ -364,8 +378,22 @@
           "IxDrawer"
         ],
         "object-summary": [
-          "IxDescriptions"
+          "IxCard"
         ]
+      },
+      "detailSummaryCard": {
+        "region": "object-summary",
+        "component": "IxCard",
+        "source": "common-design/references/02-template/01-page-types.md#21-单对象详情概览卡片",
+        "requiredRoles": [
+          "icon",
+          "title",
+          "supporting-fields",
+          "actions"
+        ],
+        "actionPlacement": "right",
+        "maxSupportingFields": 6,
+        "maxVisibleActions": 3
       },
       "footer": {
         "required": false,

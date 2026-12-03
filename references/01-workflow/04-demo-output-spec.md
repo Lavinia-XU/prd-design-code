@@ -24,7 +24,15 @@
 
 先整体说明页面内不同内容区块之间的位置关系，并遵守该页面类型已定义好的方位位置，不要自行组合新的上下左右关系，避免把页面结构弄混。若页面内有明显白色卡片承载内容，按卡片划分；若没有明显卡片，按业务内容模块划分。若页面有多个内容区块，按先上后下、先左后右逐个描述区块，让读者通过区块描述即可看出页面设计结构关系。
 
+若页面为已有页面增量修改，页面对象必须声明 `changeMode: "modify-existing"`、`existingPageIdentity`（或引用）与 `changeScope`，并在页面内容区块开头先展示“既有页面身份”和“已有页面增量修改”边界：本次保留、新增、修改、删除及新增内容位置关系。固定约束文案为“本页为已有页面增量修改，只实现本次新增/修改项；未列入变更范围的结构、字段、交互、样式和数据逻辑保持原样。”页面内容区块只详细描述本次新增/修改/删除内容；未变区不重复展开字段与交互细节，以 `changeScope.preserve` 和线框占位承载。若 `deliveryMode=data-only`，改为展示数据/状态变体，明确 UI/结构/布局保持不变，`changeScope.add/modify/remove` 为空。
+
 实际输出时应根据页面结构完整列出所有区块，不限于表格区和表单区；常见区块还包括概览区、详情信息区、图表区、操作区、步骤条、提示说明区等。区块划分要确保业务完整性，不要为了套格式把同一个业务对象的工具栏、筛选和列表拆散。**例外（复用业务组件容器）**：拆解出来的容器若命中 Product Design 业务封装组件（或代码识别已知业务封装）且属于需求延伸容器，则**不在本说明书单独描述该页面**——不写页面内容区块、不画线框图、不写底部操作，只在宿主页面的内容区块/线框图中写一句"点击 X 打开 Y（复用 <组件名>，不单独绘制）"，并把该组件登记为开发项与设计依据；自绘样式会与业务实现不一致、误导编码（详见 11.24 RULE-59，声明复用后又自绘会被 REUSE_CONTAINER_OVER_DESCRIBED 阻断）。以下仅为区块描述格式示例，不代表页面只能包含这些区块。生成HTML的JSON中，表格字段必须使用`tableFields`数组，表单字段必须使用`formFields`数组，脚本会将二者渲染为HTML表格；不要把表格字段或表单字段只写成普通`fields`文本列表。字段内容必须写在对应形态渲染的键上（表单字段用`rules`/`tips`，筛选项用`options`/`description`，表格字段用`display`/`description`，键对照见本文件“字段形态键对照（RULE-41）”小节），跨形态套键会导致HTML对应列静默空白并被RULE-41阻断。需求或规范中明确列出的字段（表格列、表单项、筛选项、详情描述字段、配置项等）必须全部被设计承载：逐项落入对应区块的字段数组，或经设计手法合并承载时在页面 `mergedFields` 登记合并声明（覆盖是**包含关系**而非一一对应——需求配置项不一定一一映射为界面配置项，如国家/地区/省份/城市可合并为"地理位置"级联配置、周期类型/每周几/时间可合并为"执行周期"复合配置，合并须逐字段显式声明去向，禁止静默过滤或仅简述，详见 11.37）；页面对象写入`requirementFieldNames`（需求/规范明确要求的字段名数组）、`excludedFields`（字段名到排除原因的映射）与`mergedFields`（字段名到合并声明的映射），校验器以 RULE-36 检查需求字段是否全部承载，缺失字段阻断生成。带固定选项的下拉类字段（表单下拉、筛选下拉及单选/多选等枚举控件）必须把选项逐项完整列出，禁止用“等/例如/…”只举例；页面对象写入`requirementOptionSets`（字段名到完整选项列表的声明），校验器以 RULE-48 检查声明选项是否全部落入表单`rules`或筛选`options`单元格（缺失阻断），并对未声明选项集的选择类字段做截断指纹告警（详见本文件 11.13）。需求源枚举表含分组/层级列时（`requirementOptionSets[].dimension=group/hierarchy`，或 `sourceColumns` 声明 ≥2 列自动视为分组）必须在选项单元格保留该维度（“组名：选项A/选项B”或“父级 → 子级”），压平为单层列表会被 RULE-48 以 OPTION_DIMENSION_LOST 告警；承载该维度的控件形态不在此判定，按 RULE-54 依 Common Design widget patterns（`03-patterns/03-widget-patterns/`）判定并锚点级登记依据。
+
+页面内容区块的信息设计完成后，再执行视觉增强分流。无需用户预先给出视觉手法：AI 根据区块中的指标、状态、趋势、阶段、进度、证据、关系、前后变化和用户判断目标推导表达方式。需要增强时，页面对象用 `visualDesign.targets` 按 `sectionId` 指向具体区块；整页增强使用 `sectionId: "page"`；区块也可直接写同结构 `visualDesign`。HTML 预览中，整页视觉方案展示在“页面内容区块”开头，局部视觉方案紧跟对应区块，不单独增加与内容脱节的页面级视觉卡片。未命中增强的区块继续按标准模式展示；例如概览表格页可只增强概览区，下方表格保持标准结构。
+
+每个 `mode=enhanced` 的目标至少包含：`reason`（为什么增强）、`informationTraits`（信息特征）、`visualIntent`（视觉目标）、`selectedExpression`（AI 选择的表达方式）、`dataMapping`（真实数据到表达方式及业务目的的映射）；可补充 `visualTone` 与 `implementationConstraints`。视觉表达可以使用指标卡、状态摘要、步骤链、时间线、进度表达、证据卡、结果卡或前后对比，也允许 AI 根据业务内容选择其他合理方式，但不得为了装饰新增无数据来源的图表、状态和业务内容。视觉增强不得改变页面容器、模板骨架、字段语义、状态、操作、权限、校验和已有页面 `changeScope.preserve`。
+
+视觉表达的来源必须继续遵守设计依据登记规则：AI 根据本页信息设计自主选择的表达方式，在 `codingGuide.designReferences` 登记 `source: "ai-fill"`，`ref` 写可识别的视觉推导说明；直接继承 Product Design / Common Design 的表达或组件规则时，登记对应来源和精确文档锚点，不得把 AI 选择伪装成设计库硬规则。
 
 ### Wireframe / ASCII 线框图
 
@@ -36,6 +44,8 @@
 - `shell`：`globalNavigation`、`titleBar`（required/type/component）、`contentContainer`、`footer`（required/alignment/height）等页面外壳属性；
 - `regions`：区域数组，每项包含`id`、`templateRegion`（对应模板必需区域）、`position`、`required`、`component`、`content`；
 - `variants`：多步骤或Tab页面必须输出主结构图和每个步骤/Tab一张完整变体图，每张变体包含`preserveRegions`（保留公共外壳区域）与`changedRegions`（变化区域）及`ascii`。
+
+已有页面增量修改时，结构化线框额外遵守：完整保留 `shell`、模板 `regions` 顺序和容器级关键操作；未改区域在其原位置用 `【保留原有页面内容，不修改】` 占位并保留区域名称，不展开内部细节；`changeScope.add` 每项须完整绘制并标 `【本次新增：<名称>】`；`changeScope.modify` 每项须将受影响区块整块重绘并标 `【本次修改：<区块名>】`；新增内容的相对位置须同时能从 ASCII 上下关系和 `changeScope.placementNotes` 看出。data-only 页面不绘制新的 UI 结构，在原区块位置标 `【数据/状态变体：<dataVariants 项>】`。该口径仍属于“完整容器布局”，不等于完整重画存量页面细节。
 
 每个页面必须同时填写`templateContract`（templateId/baseTemplateId/templateBase/productTemplateRef/navigationType/templateSource/requiredRegions/optionalRegions/regionOrder/footerContract/componentContract/wireframeContract/override），与结构化wireframe形成闭环；`componentContract` 除按区域声明骨架/字段组件外，须用 `patternComponents` 承载 Pattern 层（如筛选方式 Pattern）算出的组件结论，每项含 `when` / `components` / `source` / `ability`，并同步登记 `codingGuide.designReferences` 的对应 ability 依据，不得使 Pattern 结论遗留在 Pattern 层；`templateBase`取值`common`（默认，模板结构与线框样式继承 Common Design 页面模板）或`product`（匹配 Product Design 声明该页模板 override，模板结构与线框样式以 Product Design 页面模板为准）；`templateBase=product` 时必须填写`productTemplateRef`，指向 Product Design 页面模板文档原文锚点（格式`<文档路径>#<章节/模板条目>`）；模板结构、覆盖范围、必需区域、区域顺序与 footer 契约结论必须基于模板文档原文精读得出并登记到`codingGuide.designReferences`，禁止仅凭索引、摘要或他方转述下结构结论；页面type、templateId、layout、sections、wireframe、footerActions、componentContract和codingGuide必须一致，禁止出现模板结构与线框结构冲突。模板注册表见references/02-template-contracts/common-design-template-registry.json，生成HTML前由scripts/validate_demo_spec.py自动校验，校验失败阻断HTML生成。页面模板 ID 取值口径（强制）：`templateId` 只允许两种写法——①当前模板注册表中的标准模板 ID（无论最终以 Common Design 还是 Product Design 为准，底层结构均取该标准模板，Product Design 覆盖用`templateBase=product`+非空`productTemplateRef`表达）；②`custom`（Product Design 在标准模板之外自定义了页面模板时：`templateId="custom"`+`baseTemplateId`填最接近的当前注册表标准模板 ID+`override.enabled=true`+`override.source`写明 Product Design 模板出处+`override.reason`+`override.affectedRules`，并同步填写`templateBase=product`与非空`productTemplateRef`）。禁止把 Product Design 自定义模板 ID 直接写入`templateId`（RULE-04 以 TEMPLATE_NOT_REGISTERED 阻断），禁止把 Product Design 自定义页面类型名写入页面`type`（RULE-06 以 UNREGISTERED_TYPE 阻断）；页面类型中文名一律以当前模板注册表`name`为准（历史名"步骤条配置页""仪表盘页"已分别改为"下钻步骤条配置页"与"Dashboard"，旧名废弃）。历史旧模板 ID（`page-list-modal`/`page-list-drawer`/`page-detail-drawer`/`page-detail-log`/`page-form-modal`/`page-form-drawer`）仅作兼容识别（RULE-43 覆盖判定自动归一为当前 ID），不得作为新产出；出现在`templateSource`/`layoutSource`/组件来源等模板引用文本中会被 RULE-56 以 LEGACY_TEMPLATE_ID_REF 告警。
 
@@ -49,6 +59,7 @@ HTML说明书中的线框图部分只展示对确认页面结构有用的内容�
 - 中间内容区：筛选区、工具栏、表单分区、表格字段、状态展示、描述列表、概览卡片、提示说明、主要按钮。
 - 底部按钮区：保存、取消、提交、下一步、关闭等页面级操作；若为页面级sticky操作栏，需要与内容区分离。
 - 必要的层级说明：尤其是Tab、卡片、弹窗、抽屉、下钻页、底部固定栏等容易混淆的容器关系。
+- 已有页面增量修改边界：页面/弹窗/抽屉的真实容器骨架与保存、确定、取消、关闭等关键操作；未变区占位；新增区和修改区标记；新增内容相对原内容的位置。若修改已有区块内的部分内容，该区块必须整体重绘。
 
 生成HTML的JSON中，页面级线框图写入页面对象的`wireframe`字段；如需解释容器关系，写入`wireframeNote`字段。脚本会将其渲染为HTML里的“Wireframe / ASCII 线框图”卡片。
 
@@ -182,6 +193,8 @@ HTML说明书中的线框图部分只展示对确认页面结构有用的内容�
 
 <页面级AI Coding指导开头必须先输出该页面的模板契约（templateId、navigationType、templateSource、模板必需区域、区域顺序、底部操作契约），作为AI Coding必须继承的模板结构硬约束；随后以开发项为单位输出，使用“编号、开发对象、开发方式、复用与代码映射、实现要求、完成判定”六列表格；开发项必须使用固定JSON结构（id/scope/name/mode/mappingRef/mappingStatus/target/requirements/acceptanceCriteria等），页面codingGuide固定为pageContext+implementationRules+items+mockContract+stateContract+acceptanceCriteria+outOfScope，详细字段规范见Coding指导与执行规范。若该页面有单独实现要求，写组件、Mock数据、状态更新和复用代码建议。总结性AI Coding指导放在HTML总览页。页面级AI Coding指导必须引用页面内容区块说明中的交互、状态值、筛选范围和表单选项，不另起一套规则。>
 
+已有页面增量修改时，页面级 AI Coding 指导在模板契约之后、开发项之前展示与页面内容区块相同的 `changeScope`，并在 `implementationRules` 写入固定边界声明。开发项只实现 `add` / `modify` / 明确的 `remove`；`preserve` 为禁止改动范围。页面验收标准必须覆盖保留区域无非需求改动、新增内容位置正确、修改区块整块一致、原有容器关键操作继续可用。
+
 如果页面内容区块中简要使用了Product Design或已有代码中的功能点实现，需要在页面级AI Coding指导中补充关联说明，说明命中的设计依据、在当前页面中的使用位置、复用对象、开发方式和编码注意点。页面级AI Coding指导优先从Product Design、业务设计文档或业务相关输入中查找页面、菜单模块、公共组件和功能链路的映射关系，再决定复用对象与开发方式。不要把业务设计文档全文复制进页面内容区；页面内容区只写必要入口、触发效果和展示/校验规则，详细编码指引放在页面级AI Coding指导中。
 ```
 
@@ -204,8 +217,8 @@ HTML说明书标题必须是“XX需求设计说明书”。HTML采用“Markdow
 
 右侧内容规则：
 
-- 点击“总览”：展示需求概括、导航结构、页面总览表和总览AI Coding指导。
-- 点击具体页面：以一列结构展示页面目标、页面基础信息、页面内容区块、底部操作和页面级AI Coding指导；页面类型不要作为标题旁标签展示，必须与页面布局放在同一个“页面基础信息”区域，且须同时展示页面类型中文名与页面模板 ID（格式：中文名（模板 ID：xxx）），导航位置必须在页面基础信息中用“一级导航、二级导航、三级导航、Tab页面”表格展示。
+- 点击“总览”：展示需求概括、导航结构、页面总览表、需求项落位清单和总览AI Coding指导；页面总览表必须展示导航路径、变更方式、交付方式和本次修改，所有需要开发的已有页面修改均作为独立行出现；需求项落位清单必须可直接看出目标表面、交付方式、目标页面/区块与落点。
+- 点击具体页面：以一列结构展示页面目标、页面基础信息、页面内容区块、底部操作和页面级AI Coding指导；页面类型不要作为标题旁标签展示，必须与页面布局放在同一个“页面基础信息”区域，且须同时展示页面类型中文名与页面模板 ID（格式：中文名（模板 ID：xxx）），导航位置必须在页面基础信息中用“一级导航、二级导航、三级导航、Tab页面”表格展示。已有页面必须在页面基础信息和页面级 Coding 指导中展示既有页面身份；data-only 必须展示专门的编码限制。
 - 交互与逻辑规则必须整合到对应页面的内容区块说明中：属于P001的搜索筛选、排序分页、状态值、空状态和列表操作写在P001的表格区或概览区说明中；属于新增弹窗的表单校验、下拉选项、提交反馈和二次确认写在新增弹窗的表单区或底部操作说明中。禁止在页面内再单独生成“页面内关键交互”或“页面交互与逻辑规则”章节。
 - Coding指导按层级放置：总览AI Coding指导写全局复用策略、全局Mock数据、全局编码约束和页面开发顺序；页面级AI Coding指导开头输出模板契约（templateId/templateSource/模板必需区域/区域顺序/底部操作契约），随后写单个页面的开发项编码指导表、页面级Mock数据要求和页面级补充说明。
 
@@ -215,7 +228,7 @@ HTML说明书标题必须是“XX需求设计说明书”。HTML采用“Markdow
 - Demo范围是否过滤掉线下流程、外部系统、技术实现和商业背景。
 - 用户提到已有模块、参考模块或当前存在Demo代码环境时，是否读取相关代码作为页面拆解、交互说明和Coding指导输入。
 - 待确认问题是否控制在10个以内，且每个问题包含影响范围和当前默认假设。
-- 页面总览表中的页面ID、页面名称、页面类型（Common Design 中文名）和HTML逐页说明是否一致。
+- 页面总览表中的页面ID、页面名称、页面类型（Common Design 中文名）和HTML逐页说明是否一致；已有页面修改行是否写清 `navigationPath`、`changeMode=modify-existing`、`deliveryMode` 与 `changeSummary`，是否不存在表格外自由文本承载开发范围。
 - 页面集合是否为 Step 4 已确认的冻结基准清单的逐项展开（`overview.pageOverview` 与基准原样一致、`pages` 与之一一对应），是否存在对话框已确认但说明书被遗漏或弱化的页面/功能。
 - HTML中每个页面是否包含页面区块、字段展示、按钮、可点击操作和点击结果。
 - HTML中搜索、筛选、重置、分页、排序是否已整合到对应页面的表格区、工具栏或相关内容区块说明中。
@@ -228,9 +241,12 @@ HTML说明书标题必须是“XX需求设计说明书”。HTML采用“Markdow
 - 属于已有业务主题或页面体系时，是否已把真实参考页面作为视觉基线并写入 Design Context 和页面总览。
 - 每个页面是否已绑定标准 templateId（或 custom 模板且含 baseTemplateId、customReason、overrideSource、overrideJustification），并填写 templateContract；是否使用了未注册页面类型名称；页面 type、templateId、layout、sections、wireframe、footerActions、componentContract、codingGuide 是否形成闭环；页面 templateContract 是否登记 `templateBase`（common/product）与 `productTemplateRef`（`templateBase=product` 时非空且可定位到 Product Design 模板文档原文），页面模板来源判定是否在 HTML 生成前完成并依据原文。
 - 结构化 wireframe 是否作为唯一可信来源（templateId/navigationType/shell/regions/variants 完整）；多步骤或 Tab 页面是否包含主结构图和每个步骤/Tab 一张完整变体图，变体是否保留公共页面外壳；footerActions 对齐与按钮顺序是否与模板契约一致或已有 override 记录；wireframe.ascii 底部操作区是否已按模板 buttonOrder 绘制模板按钮（不得只画关闭或漏画主操作），底部自定义按钮是否已声明 override；`regions[].position` 相对顺序是否与 wireframe.ascii 区域首次绘制行序一致、页面级单例控件与内容区域是否未重复绘制、内容行右边界是否对齐；`templateContract.override.enabled=true` 时是否已放宽必需区域/区域顺序/必需组件/表格语义断言并在 `override.source` 登记覆盖来源；纯字符串 wireframe 是否已进入 legacy 警告。
+- `changeMode=modify-existing` 的页面是否在页面内容区块与页面级 AI Coding 指导同时展示既有页面身份和增量边界；`changeScope.preserve` 是否非空；普通增量 add/modify/remove 是否至少一项非空，data-only 是否改为 dataVariants 非空且 add/modify/remove 全空；线框是否保留真实容器骨架和关键操作并使用对应边界标记（RULE-74/78/79）。
+- requirementCoverage 是否逐项覆盖主需求与补充需求，并在总览可见；已有页面、Tab、区块、组件是否未误登记为新页面（RULE-77）。
 - 表单/筛选中带固定选项的下拉类字段，是否在选项单元格逐项完整列出全部选项、未使用“等/例如/…”只举例；页面是否以 `requirementOptionSets` 声明固定选项字段的完整选项集并被 RULE-48 校验（缺失阻断、截断指纹告警）；需求源枚举表含分组/层级列时是否保留该维度（声明 `dimension=group/hierarchy` 或 `sourceColumns` ≥2 列），选项单元格未被压成单层列表（压平以 OPTION_DIMENSION_LOST 告警），且承载该维度的控件形态已按 RULE-54 依 widget patterns 判定并登记依据。
 - 详情页是否已确认顶部概览卡片/对象摘要字段与下方详情描述列表不重复（概览卡片已展示字段不再进描述列表）；是否以 `detailSummaryFields` 声明概览字段、必要时用 `detailDedupExempt` 说明有意重复（RULE-49）。
 - 详情页是否已确认顶部概览卡片/对象摘要的**操作按钮**（编辑/重启/删除等对象级操作）未在底部按钮栏（`footerActions`）重复出现（概览卡片承载对象级操作、底部按钮栏只保留关闭/上一个/下一个/取消/确定）；必要时以 `detailActionDedupExempt` 说明有意重复（RULE-58）。
+- 所选模板是否在注册表声明 `detailSummaryCard`；若声明，对象摘要区块是否结构化映射图标、对象名称标题、辅助信息与右侧操作位置，主线框及每个完整 Tab 变体是否均画成独立 `IxCard`，而非压平成一行对象摘要（RULE-76）。
 - 按钮/可点击操作是否已改为表格（操作/触发方式/使用组件/文案或字段/Demo反馈/来源）？高影响操作（可配置+自动识别）是否写明确认文案（text 整句或 confirmMessage 结构，缺失阻断）；confirmMessage 主信息/辅助信息是否分写（primary 缺失阻断）；涉及二次确认或局部面板的操作是否写清组件与文案/字段；组件与文案来源是否优先取自 Product Design（其次 Common Design）的 pattern 并登记锚点、未由 AI 自拟（RULE-50）。
 - 线框图中表格关联按钮（批量操作、子功能入口等）是否统一绘制在表格区左上角工具栏，未出现在表格框下方或工具栏之外的区域（RULE-51）。
 - PRD 点名的每个入口挂载点是否已在 `requirementEntryPoints` 逐条声明；in-scope 入口是否落到宿主页面区块操作或 `operations` 并绘入宿主线框图；out-of-scope 宿主是否已在 `entryHosts` 登记（含 Tier1 精读、宿主线框图、开发项）；宿主为既有页面时是否已建立其既有形态视觉基线（RULE-52）。
@@ -241,7 +257,7 @@ HTML说明书标题必须是“XX需求设计说明书”。HTML采用“Markdow
 
 ## 11. 设计闭环自动校验
 
-设计闭环用于防止已确认的页面、容器、操作、需求入口与 Tab 在设计说明书生成过程中丢失，并在 HTML 生成前阻断结构不完整的说明书。校验由 `scripts/validate_demo_spec.py` 执行（RULE-28 ~ RULE-62，含字段完整性 RULE-36、表格详情字段一致性 RULE-38、表格标签使用约束 RULE-39、设计依据一致性 RULE-43、未核验实现细节隔离 RULE-44、下拉选项完整性 RULE-48、详情页字段去重 RULE-49、按钮/可点击操作表 RULE-50、表格区按钮位置 RULE-51、需求入口落位闭环 RULE-52、页面定位证据闭环 RULE-53、组件形态描述 RULE-54、能力发现完整性 RULE-55、模板 ID 一致性与覆盖兜底 RULE-56、表单单列布局闭环 RULE-57、详情页操作去重 RULE-58、复用业务组件容器闭环 RULE-59、线框图底部按钮水平位置 RULE-60、平铺筛选组件横向顺序 RULE-61 与共用线框差异描述闭环 RULE-62），生成器 `scripts/generate_demo_spec_html.py` 在 strict 模式下遇到 error 即阻断生成。
+设计闭环用于防止已确认的页面、容器、操作、需求入口、Tab 与增量修改边界在设计说明书生成过程中丢失，并在 HTML 生成前阻断结构不完整的说明书。校验由 `scripts/validate_demo_spec.py` 执行（RULE-01 ~ RULE-74；其中 RULE-74 为已有页面增量修改边界闭环），生成器 `scripts/generate_demo_spec_html.py` 在 strict 模式下遇到 error 即阻断生成。
 
 ### 11.1 页面清单闭环（RULE-28）
 
@@ -374,7 +390,7 @@ HTML说明书标题必须是“XX需求设计说明书”。HTML采用“Markdow
 - 绘制区域关键词（REGION_ASCII_KEYS）与模板区域对应：标题栏/筛选/工具栏/表格/分页/表单/弹窗/抽屉/摘要/步骤/Tab/底部操作等；纯结构区域（global-navigation、modal-shell、drawer-shell、title-bar）不参与该一致性检查。校验按行/邻域判定：结构化 ascii 中区域关键词须出现在含框线字符（`│`/`|`/`─`/`┌` 等）的行上，纯字符串 ascii 退化为按分隔符分段匹配，避免整段文本顺带提及即算"已绘制"。
 - HTML 生成时若 ascii 过短或无区域绘制痕迹，线框区块渲染提示，提醒检查。
 - 线框图样式来源：模板结构与线框样式一律以运行时可读取的 Common Design 页面模板文档（如 02-template/01-page-types.md）为准，本 Skill 不保存页面模板线框图参考。
-- 详情概览卡片绘制口径（object-summary / object-context / object-info 区域，详情抽屉、列表抽屉、下钻详情页等）：线框必须以**已精读的 Common Design 模板原文线框**（01-page-types.md 对应模板条目自带线框图）为蓝本绘制——区域名与结构照抄原文、概览字段行按 `字段名: 值` 形态排列，**禁止按自己的理解自由发挥成模板外布局**（如统计卡行、三列指标卡、表格形态）。概览卡片承载哪些字段照常走 `detailSummaryFields`/`cardFields`（RULE-49 去重），画法与字段承载并行不冲突；日志详情抽屉等无摘要区域的模板按各自模板条目的必需区域绘制。卡片画法真值以已读取的 Common Design 模板原文为准，CD 更新后按 templateSync 机制对账。
+- 单对象详情概览卡片绘制口径：只对模板注册表声明 `detailSummaryCard` 的模板启用（当前 Common Design 为下钻详情页与详情抽屉；日志详情抽屉默认不启用）。线框必须以**已精读的 Common Design `01-page-types.md#21-单对象详情概览卡片` 原文线框**为蓝本，将其画成独立 `IxCard`，并可辨识地呈现左侧对象图标、中部“对象名称标题首行 + 辅助信息次行”和右侧操作区。禁止压平成“对象摘要：xxx”的单行文字，也禁止自由发挥成统计卡行、描述列表、三列指标卡或表格。卡片内容映射写入对象摘要区块 `detailSummaryCard`，字段去重继续使用 `detailSummaryFields`/`cardFields`（RULE-49），操作清单继续使用同区块 `actions`（RULE-50/58）；结构与内容并行对账，详见 11.43（RULE-76）。
 - 入口挂载点绘制约定：当顶层声明 `requirementEntryPoints` 时，in-scope 入口必须在宿主页面线框图中绘制触发元素（按钮/行内操作）与打开容器关系；out-of-scope 宿主**不重绘宿主线框图**，改为在 `entryHosts[].wireframe` 登记一行宿主落位说明（宿主内位置 + 触发元素 + 打开容器 + 编码要求），入口清单与落位说明由 HTML 生成器渲染进设计说明书（见 11.27 与 3 号文档入口清单口径），防止编码阶段遗漏宿主落位信息（RULE-52 `ENTRY_NOT_DRAWN`）。
 
 数据示例（合法完整线框图）：
@@ -1647,3 +1663,338 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 - 未声明 coverage 的页面不触发本规则，回退既有启发式（COMPONENT_VARIANT_MISSING）。
 
 **机制边界**：清单值以 Common Design / Product Design 组件映射表实际登记为准（组件映射读取本身受 RULE-54 两层依据链管辖），本 Skill 不内置哪些形态有编号；空数组即"查过、没有"，字段不填编号完全合法——有编号遗漏与无编号误伤同时兜住。乱声明没有好处：声明有编号就真得逐字段填编号。
+
+### 11.41 已有页面增量修改边界闭环（RULE-74）
+
+**目的**：防止“在已有页面上修改”的设计说明书因线框边界不清，被 Coding AI 误解为整页重构授权，进而改动需求范围外的存量结构、字段、交互、样式或数据逻辑。
+
+**启用口径（条件式）**：页面顶层 `changeMode` 等于 `modify-existing` 时启用；新建页面或历史 JSON 未声明该值时跳过，不误伤。
+
+**结构化契约**：
+
+```json
+"changeMode": "modify-existing",
+"changeScope": {
+  "preserve": ["页面标题栏", "原有列表区", "原有保存按钮"],
+  "add": ["风险处置配置区"],
+  "modify": ["基础配置区"],
+  "remove": [],
+  "placementNotes": ["风险处置配置区位于基础配置区之后、原有保存按钮之前"]
+}
+```
+
+- `preserve`：本次需求不允许修改的存量区域，必须为非空数组。
+- `add` / `modify` / `remove`：本次变更项，三者至少一项非空；`modify` 命中已有区块中的任一字段、操作或局部内容时，代表整个区块需要在线框中重绘。
+- `placementNotes`：存在新增内容时必须为非空数组，写清新增内容相对原内容的前后、上下或所属区块关系。
+
+**三处同源展示**：HTML 生成器使用同一份 `changeScope`，在“页面内容区块”开头展示变更边界，并在“页面级 AI Coding指导”的模板契约之后再次展示编码边界；不得分别手写两套范围。`codingGuide.implementationRules` 仍须包含固定声明：“本页为已有页面增量修改，只实现本次新增/修改项；未列入变更范围的结构、字段、交互、样式和数据逻辑保持原样。”
+
+**线框口径**：
+
+- 还原真实已有容器：页面、弹窗或抽屉外壳、标题/关闭入口、底部操作区及保存/确定/取消/关闭等关键按钮保持可见，现有 RULE-09/15/16/20/37/60 继续校验。
+- 未修改区域：保留在真实相对位置，写 `【保留原有页面内容，不修改】`，可附区域名；不展开字段和内部控件，避免误授权重构。
+- 新增区域：完整绘制，标 `【本次新增：<名称>】`；`changeScope.add` 中每个名称须在线框出现。
+- 修改区域：整个受影响区块重新绘制，标 `【本次修改：<区块名>】`；`changeScope.modify` 中每个名称须在线框出现。只画一个孤立修改字段不合格。
+- 位置关系：可拆成多个未变区占位，把新增/修改区插在真实位置；不得把所有未变内容合并成一个脱离实际位置的占位。机器校验保证有 `placementNotes`、标记和变更名称，最终相对位置由 HTML 确认点人工审阅。
+
+**校验表**：
+
+| errorCode | 级别 | 触发条件 |
+|---|---|---|
+| EXISTING_CHANGE_SCOPE_INVALID | error | `changeScope` 非对象；preserve 非空数组缺失；add/modify/remove 均为空或不是数组 |
+| EXISTING_CHANGE_PLACEMENT_MISSING | error | add 非空但 placementNotes 为空或不是数组 |
+| EXISTING_CHANGE_CODING_BOUNDARY_MISSING | error | `codingGuide.implementationRules` 缺少“已有页面增量修改 + 未列入范围保持原样”的明确边界 |
+| EXISTING_CHANGE_WIREFRAME_MARKER_MISSING | error | 线框缺统一保留标记，或 add/modify 非空但缺对应新增/修改标记 |
+| EXISTING_CHANGE_ITEM_NOT_DRAWN | error | add/modify 中声明的名称未在线框出现 |
+
+**验收口径**：页面级 `acceptanceCriteria` 建议固定覆盖四项：保留区域无非需求改动；新增内容位于声明位置；修改区块与整块重绘一致；原有容器关键操作继续可用。校验器不尝试通过文本推断“整块是否真的重绘”或“相对位置是否视觉正确”，这两项由说明书确认与 Coding 后视觉回归负责。
+
+### 11.42 视觉表达推导闭环（RULE-75）
+
+**目的**：在页面结构与信息设计完成后，由 AI 根据实际业务内容自动推导视觉表达，避免概览区和丰富型详情页退化为描述列表、普通表格与同质化白卡片，同时避免用固定视觉模板反向约束尚未完成的信息设计。
+
+**启用口径**：页面级或区块级声明 `visualDesign`，且至少一个目标 `mode=enhanced` 时启用。未声明视觉设计、全部目标为 `standard`、基础表格/表单/简单详情页面均不触发，不影响历史 JSON。
+
+**页面级结构**：
+
+```json
+"visualDesign": {
+  "scope": "section",
+  "defaultMode": "standard",
+  "targets": [
+    {
+      "sectionId": "overview",
+      "mode": "enhanced",
+      "reason": "概览区包含风险指标、处置进度和趋势，需要支持快速判断",
+      "informationTraits": ["metric", "status", "trend", "priority"],
+      "visualIntent": "让用户先理解风险规模、当前处置状态和变化趋势",
+      "selectedExpression": ["指标卡组", "重点状态卡", "轻量趋势表达"],
+      "dataMapping": [
+        {"data": "事件总数", "expression": "总量指标卡", "purpose": "表达当前事件规模"},
+        {"data": "高风险事件数", "expression": "重点状态卡", "purpose": "突出优先处置对象"},
+        {"data": "近7天事件趋势", "expression": "轻量趋势表达", "purpose": "判断风险变化"}
+      ],
+      "visualTone": "清爽、蓝色主色、轻量渐变、重点明确",
+      "implementationConstraints": [
+        "复用现有卡片、状态和图表组件",
+        "不改变下方表格结构和数据契约",
+        "不新增没有数据来源的图表"
+      ]
+    }
+  ]
+}
+```
+
+**区块级简写**：也可直接在某个 `sections[]` 区块内写 `visualDesign`，字段与 target 相同，`sectionId` 可省略，生成器自动绑定当前区块。页面级结构适合统一查看全部增强目标，区块级简写适合只有一个局部增强区块的页面；同一目标不要两处重复声明。
+
+**与既有契约的关系**：
+
+- `overviewStyle` / `overviewMetrics` 继续负责 Common Design 概览区基础形态与指标契约，`visualDesign` 只负责 AI 在该基础上的视觉重点、组合、层级与联动推导；不能用 `visualDesign` 声明注册表以外的 `overviewStyle`。
+- `wireframe` 继续负责容器、区块、位置、字段、状态和操作关系；增强目标在线框中画出步骤链、时间线、进度、指标卡、证据卡等结构痕迹即可，不绘制渐变、阴影和像素级样式。
+- `codingGuide.visualImplementationRules` 在 enhanced 模式必填，说明增强区块、推荐表达、组件与主题 Token 复用、数据/状态/交互边界和视觉验收；标准模式不要求。
+- `changeMode=modify-existing` 时，增强目标只能命中 `changeScope.add` / `modify`，不得命中 `preserve`。局部增强不授权修改相邻存量区域。
+
+**校验项**：
+
+| errorCode | severity | 判定 |
+| --- | --- | --- |
+| VISUAL_DESIGN_MODE_INVALID | error | mode/defaultMode 不是 standard 或 enhanced |
+| VISUAL_DESIGN_TARGET_MISSING | error | enhanced 目标缺 sectionId；整页增强应用 page |
+| VISUAL_DESIGN_TARGET_UNKNOWN | error | sectionId 未命中任何 section 的 id/title/type |
+| VISUAL_DESIGN_CONTRACT_MISSING | error | 缺 reason、visualIntent、selectedExpression 或 dataMapping |
+| VISUAL_DESIGN_TRAITS_MISSING | error | informationTraits 不是非空数组 |
+| VISUAL_DESIGN_EXPRESSION_MISSING | error | selectedExpression 不是非空数组 |
+| VISUAL_DESIGN_MAPPING_MISSING / INVALID | error | dataMapping 为空，或映射项缺 data/expression/purpose |
+| VISUAL_DESIGN_CODING_RULES_MISSING | error | enhanced 页面缺 codingGuide.visualImplementationRules |
+| VISUAL_DESIGN_PRESERVE_CONFLICT | error | 增强目标指向已有页面 preserve 区域 |
+| VISUAL_DESIGN_TRAIT_UNRECOGNIZED | warning | 使用未登记信息特征词，提示人工确认，不限制新业务扩展 |
+
+校验器只检查视觉推导是否有真实信息依据、目标是否落到区块、Coding 是否承接、边界是否安全；不强制具体颜色、渐变、阴影、圆角或固定组件，也不规定每种信息只能使用一种视觉手法。
+
+### 11.43 单对象详情概览卡片结构还原闭环（RULE-76）
+
+**目的**：避免详情抽屉和下钻详情页虽然保留了 `object-summary` / `object-info` 区域，却把 Common Design 已定义的单对象详情概览卡片降级成一行“对象摘要”，导致图标、信息层级和对象级操作位置在 AI Coding 时丢失。
+
+**触发条件**：页面所选模板的注册表条目声明 `detailSummaryCard` 时启用。当前 Common Design 的下钻详情页与详情抽屉声明该契约；日志详情抽屉默认不声明，因此不触发。复用业务组件容器、`wireframeSharedWith` 从页面和 Product Design 模板 override 页面按既有规则跳过。`changeMode=modify-existing` 且 `changeScope.preserve` 明确包含“单对象详情概览卡片 / 对象摘要 / 对象概览卡片”时，按增量修改规则只画保留占位，不要求展开未修改的内部结构。
+
+**区块级结构**：在对象摘要区块声明 `detailSummaryCard`，操作仍使用同区块 `actions` 作为唯一真值，避免卡片对象和操作表重复维护。
+
+```json
+{
+  "id": "object-summary",
+  "title": "对象摘要",
+  "type": "object-summary",
+  "detailSummaryCard": {
+    "component": "IxCard",
+    "sourceRef": "common-design/references/02-template/01-page-types.md#21-单对象详情概览卡片",
+    "icon": {"field": "设备类型图标"},
+    "title": {"field": "设备名称", "tags": ["风险等级", "处理状态"]},
+    "supportingFields": ["设备类型", "所属分组", "地理位置"],
+    "actionPlacement": "right"
+  },
+  "cardFields": [
+    {"name": "设备名称"},
+    {"name": "设备类型"},
+    {"name": "所属分组"},
+    {"name": "地理位置"}
+  ],
+  "actions": [
+    {"name": "启用", "trigger": "链接文本按钮", "component": "IxButton", "feedback": "按业务规则更新状态", "source": "requirement"},
+    {"name": "编辑", "trigger": "链接文本按钮", "component": "IxButton", "feedback": "打开编辑容器", "source": "requirement"},
+    {"name": "更多", "trigger": "链接文本按钮", "component": "IxDropdown", "feedback": "展开其余对象操作", "source": "common-design", "sourceRef": "common-design/references/02-template/01-page-types.md#21-单对象详情概览卡片"}
+  ]
+}
+```
+
+字段约定：
+
+- `component`：必须与模板注册表一致，Common Design 当前为 `IxCard`。
+- `sourceRef`：必须指向已精读的详情概览卡片结构锚点；该引用仍受 RULE-43 的 `readLedger` 校验。
+- `icon.field`：图标对应的业务字段或图标语义，不允许只写“有图标”。
+- `title.field`：对象名称标题字段；可用 `title.tags` 声明标题后 1-2 个属性标签。
+- `supportingFields`：第二行辅助信息字段，必须非空且不超过注册表 `maxSupportingFields`；Common Design 当前最多 6 项。
+- `actionPlacement`：必须与注册表一致，Common Design 当前为 `right`。实际按钮定义只写在同区块 `actions`；确实没有任何对象级操作时，用 `detailSummaryCard.actionExemptReason` 明确说明只读原因，不得静默漏掉操作区。
+
+**线框口径**：主线框与每个完整 Tab 变体都必须保留卡片内部结构；标题字段和至少一个辅助字段必须出现在不同文本行，右侧至少画出一个已声明操作。操作超过注册表 `maxVisibleActions` 时，线框必须出现“更多”收纳痕迹。
+
+```text
+┌──────────────────────────────────────────────────────────┐
+│ [图标]  设备名称 AF-1000          [启用] [编辑] [更多▼] │
+│         设备类型 AF  所属分组 广州办事处                │
+│         地理位置 广东省/广州市/番禺区                   │
+└──────────────────────────────────────────────────────────┘
+```
+
+**与既有规则的关系**：
+
+- RULE-32/33 只验证对象摘要区域是否存在并画入线框；RULE-76 验证卡片内部是否还原。
+- RULE-49 负责概览卡片与下方详情字段去重；RULE-76 负责这些字段在卡片内的角色和层级。
+- RULE-50 负责区块 `actions` 的操作表完整性，RULE-58 负责与底部操作去重；RULE-76 负责操作是否位于卡片右侧并在线框可见。
+- `visualDesign` 可以增强详情页其他信息表达，但不得覆盖、降级或重排该 Common Design 强结构资产。
+
+**校验项**：
+
+| errorCode | severity | 判定 |
+| --- | --- | --- |
+| DETAIL_SUMMARY_CARD_CONTRACT_MISSING | error | 模板声明卡片契约，但页面没有任何区块声明 `detailSummaryCard` |
+| DETAIL_SUMMARY_CARD_COMPONENT_MISMATCH | error | `component` 与注册表不一致 |
+| DETAIL_SUMMARY_CARD_SOURCE_MISSING | error | `sourceRef` 为空或没有章节锚点 |
+| DETAIL_SUMMARY_CARD_ICON_MISSING | error | 缺 `icon.field` |
+| DETAIL_SUMMARY_CARD_TITLE_MISSING | error | 缺 `title.field` |
+| DETAIL_SUMMARY_CARD_SUPPORTING_MISSING | error | `supportingFields` 为空、含空项或超过模板上限 |
+| DETAIL_SUMMARY_CARD_ACTIONS_MISSING | error | 同区块没有 `actions`，且未写 `actionExemptReason` |
+| DETAIL_SUMMARY_CARD_ACTION_PLACEMENT_MISMATCH | error | `actionPlacement` 与注册表不一致，或线框中的操作没有位于对象名称标题右侧 |
+| DETAIL_SUMMARY_CARD_NOT_DRAWN | error | 主线框或任一完整变体缺图标、标题、辅助信息或已声明操作痕迹 |
+| DETAIL_SUMMARY_CARD_STRUCTURE_FLATTENED | error | 标题与辅助信息落在同一行，或仍使用单行“对象摘要：xxx”表达 |
+| DETAIL_SUMMARY_CARD_MORE_MISSING | warning | 操作数超过模板可见上限，但线框没有“更多”收纳痕迹 |
+
+### 11.44 需求项落位闭环（RULE-77）
+
+声明 `requirementUnderstanding` 后必须同时声明非空 `requirementCoverage`。每条需求交付项登记 `{ id, requirement, surfaceType, deliveryMode, targetPageId, targetSectionId, existingPageIdentityRef, landingRefs, reason }`。第一阶段凡判断为需要修改的已有页面，无论是否为主需求页面，都必须先作为独立行进入页面总览；禁止只在页面总览表外以“关联页面”“非本次页面范围”“另需修改”等自由文本提及：
+
+- `surfaceType`：`new-page / existing-page / existing-tab / existing-section / existing-component / entry-only`；
+- `deliveryMode`：`new-page / modify-existing / entry-only / data-only / excluded`；
+- 非 excluded 项必须绑定 `pages` 中存在的 `targetPageId`；Tab/区块/组件粒度还必须填写 `targetSectionId`，且目标页面设计对象中存在该标识；
+- 每项必须有非空 `landingRefs`，excluded 必须有 reason；
+- `modify-existing / data-only` 的目标页面必须声明 `changeMode=modify-existing`；需求语义明显指向已有页面或补充数据时，不得登记成 `new-page`。
+- `modify-existing / data-only` 的目标页面必须同时出现在 `overview.pageOverview`；对应总览行必须填写完整 `navigationPath`、`changeMode=modify-existing`、与需求项一致的 `deliveryMode` 和非空 `changeSummary`。确实无需开发的事项只能使用 `excluded + reason`，不得写成“需要修改但不在范围内”。
+
+缺清单、目标、落点、总览承接字段或枚举非法均以 `REQUIREMENT_COVERAGE_*` error 阻断 HTML。HTML 总览必须展示带上述四列的页面总览和需求项落位清单，作为后续 Coding 的需求核销入口。
+
+### 11.45 既有页面身份契约（RULE-78）
+
+页面 `changeMode=modify-existing` 或 `deliveryMode=data-only` 时，必须提供 `existingPageIdentity` 或 `existingPageIdentityRef`。身份对象必须把 `targetPageId` 绑定到当前 `page.id`，并包含可核验 `evidence`：
+
+```json
+{
+  "existingPageIdentity": {
+    "targetPageId": "P002",
+    "evidence": {
+      "navPath": ["系统管理", "操作日志"],
+      "route": "/system/operation-log",
+      "title": "操作日志",
+      "codeRefs": ["src/pages/system/operation-log/index.vue#OperationLog"],
+      "matchedBy": ["route", "title", "component"],
+      "identitySource": "code"
+    }
+  }
+}
+```
+
+证据沿用 RULE-53 的强锚点口径：必须有导航路径、路由/菜单、标题或 Tab、代码实体和强命中依据；禁止 filename/dir。缺身份、引用不存在、目标 ID 不一致或证据不足，以 `EXISTING_PAGE_IDENTITY_*` error 阻断。Coding 阶段无法从代码定位该身份时必须阻塞，禁止创建同名新页面。
+
+### 11.46 数据/状态-only 变更闭环（RULE-79）
+
+`deliveryMode=data-only` 仅表示“复用既有 UI 结构，增加数据或状态呈现变体”。必须同时满足：
+
+- `changeMode=modify-existing`，身份契约通过；
+- `changeScope.preserve`、`dataVariants`、`placementNotes` 非空；
+- `changeScope.add/modify/remove` 全空；
+- 线框保留真实容器骨架和关键按钮，含 `【保留原有页面内容，不修改】` 与 `【数据/状态变体：…】`；
+- Coding 指导明确只更新 Mock 数据、状态枚举、数据映射或已有组件条件分支，UI/结构/布局保持不变；
+- pageItems 不得包含 `new-development`，不得新增 page-shell/navigation/toolbar/filter/table/form/drawer/modal/visual-section 等结构开发项。
+
+违反上述约束以 `DATA_ONLY_*` error 阻断。RULE-74 对 data-only 不再要求 add/modify/remove 非空，也不要求新增/修改线框标记，改为核验 `dataVariants` 标记。
+
+### 11.47 Design Skill 主题契约闭环（RULE-80）
+
+**目的**：Theme 是页面组合和下游设计选择的上游约束，不能只在第一阶段对话中写“命中了某主题”，也不能在设计说明书中只保留一个 Product Design 引用。只要加载 Common Design 或匹配 Product Design，就必须把主题发现、来源解析、契约归一和页面/Coding落位完整写入 `demo-spec.json`，并在页面总览冻结前完成对账。
+
+**启用条件**：`designContext.commonDesign.read=true` 或 `designContext.productDesign.matched=true` 时启用。每个已加载 Skill 都必须在 `themeResolution.catalogs` 中出现；Skill 无 Theme 能力时使用空 `themes` 并填写 `noThemeCapabilityReason`，不得省略该 Skill。未加载任何 Design Skill 时跳过。
+
+**结构一：主题发现与来源解析**：
+
+```json
+{
+  "themeResolution": {
+    "status": "resolved",
+    "catalogs": [
+      {
+        "skillId": "<skill-id>",
+        "skillType": "common-design|product-design",
+        "indexRef": "<Theme Index路径>#<目录锚点>",
+        "themes": [
+          {"themeId": "<稳定主题ID>", "name": "<主题名称>", "reference": "<主题正文路径>#<适用场景锚点>"}
+        ],
+        "noThemeCapabilityReason": "<仅themes为空时填写>"
+      }
+    ],
+    "sweep": [
+      {
+        "skillId": "<skill-id>",
+        "themeId": "<稳定主题ID>",
+        "decision": "hit|not-hit|ambiguous",
+        "reason": "<判断理由>",
+        "evidenceRef": "<命中主题正文路径>#<适用场景锚点>",
+        "disposition": "overridden",
+        "overriddenBy": "<product-skill-id>:<product-theme-id>"
+      }
+    ],
+    "effectiveThemes": [
+      {
+        "themeId": "<稳定主题ID>",
+        "sourceSkillId": "<skill-id>",
+        "sourceType": "common-design|product-design",
+        "relation": "direct|inherit|extend|override",
+        "contractRef": "<主题契约路径>#<输出契约锚点>"
+      }
+    ]
+  }
+}
+```
+
+- `catalogs` 必须完整抄录各 Skill 实际 Theme Index 的候选主题，不能按当前需求预先删减目录；`indexRef` 必须在 `readLedger` 锚点级命中 `status=read`。
+- `sweep` 以 catalogs 为全集一一对应。`hit` 必须提供已精读 `evidenceRef`；`not-hit` 必须写理由；`ambiguous` 为阻塞状态，进入待确认问题并在消解后重新扫描，不能以 `status=resolved` 带过。
+- 命中项必须进入 `effectiveThemes`，或在 Product Theme 明确 override 同层 Common Theme 时，于 Common sweep 条目登记 `disposition=overridden + overriddenBy`；`overriddenBy` 固定写 `<product-skill-id>:<product-theme-id>`，并且必须指向 `effectiveThemes` 中 `sourceType=product-design、relation=override` 的真实条目，禁止写不存在的覆盖者。`extend` 时两侧均进入有效主题；`inherit` 按 Design Skill Coverage 解析；禁止用“Product Design 优先”这种自由文本替代关系。
+- `contractRef` 必须指向已精读的主题契约、输出契约或下游锁定章节。每个有效主题至少形成一条结构化契约。
+
+**结构二：主题契约**：
+
+```json
+{
+  "themeContracts": [
+    {
+      "contractId": "THEME-P01",
+      "themeId": "<theme-id>",
+      "sourceSkillId": "<skill-id>",
+      "sourceType": "common-design|product-design",
+      "sourceRef": "<主题契约路径>#<条款锚点>",
+      "layer": "business-model|page-composition|template|pattern|feature|component|copy|interaction|state|data|visual",
+      "strength": "locked|required|conditional|recommended|prohibited",
+      "requirement": "<单条主题要求>",
+      "condition": "<conditional时必填>",
+      "conditionResult": "met|not-met",
+      "disposition": "applied|adjusted|overridden|not-applicable",
+      "landingRefs": ["P001#区块名称", "P01-C01"],
+      "decisionSource": "theme|user|requirement",
+      "reason": "<调整、覆盖或排除原因>",
+      "prohibitedPatterns": ["<禁止短语>" ]
+    }
+  ]
+}
+```
+
+- 每条契约只承载一个可判断、可落位的要求。`sourceRef` 必须在 `readLedger` 锚点级精读命中；`sourceSkillId + themeId` 必须对应有效主题。
+- `locked` 表示 Design Skill 已锁定下游方案；`required` 表示必须落实；`conditional` 必须先记录条件和 `met/not-met`；`recommended` 可调整但必须保留理由；`prohibited` 必须从原文登记粒度明确的 `prohibitedPatterns`。主题原文为建议时不得擅自升级为 locked。
+- `disposition=applied` 的 locked / required / recommended 及条件命中的 conditional 必须有有效 `landingRefs`。落点可指向存在页面、页面内可检索区块（`页面ID#区块`）或真实 Coding item ID；主题要求改变页面组合时必须在页面总览冻结前重算页面集合。
+- 正常按主题执行时 `decisionSource` 可写 `theme` 或省略；locked / required 被 adjusted、overridden 或 not-applicable 时，必须有明确需求事实或用户确认（`decisionSource=requirement|user`）及原因；AI补齐、下游规范或 Coding 实现便利不能作为改写锁定契约的依据。
+- Product Theme 的 `prescribed_downstream_contracts`、`locked: true`、条件项、禁止项和 `unresolved_items` 必须按原强度归一。Theme 已指定的 Template / Pattern / Feature / Component / Copy 不再由下游重新选择；只有 Theme 未指定或列入 `unresolved_items` 的事项才允许后续决策。
+
+**Design Skill 配合边界**：Common Design / Product Design 无需强制新增固定 JSON 才能被本规则使用；只要 Theme Index、主题正文、Coverage 与契约章节可定位，prd-design-code 即从已精读原文归一。若 Design Skill 已提供稳定主题 ID、结构化输出契约、`prescribed_downstream_contracts`、`locked` 或 `unresolved_items`，必须优先原样承接，不能退化为 AI 自由总结。缺少结构化输出会增加歧义，但不构成跳过 Theme 的理由。
+
+**HTML 展示与 Coding 读取顺序**：总览页在“页面总览表”之前固定展示“Design Skill 主题设计对账”，依次包含 Theme Sweep、最终有效主题、主题契约与设计/Coding落点。Coding Skill 的读取顺序固定为：`designContext.themeContracts` -> `overview.pageOverview` -> `requirementCoverage` -> 目标页面及 `codingGuide.pageItems`。locked 契约在 Coding 阶段不得重新选择或静默降级；真实代码无法承接时回流设计说明书。
+
+**校验表**：
+
+| errorCode | 级别 | 判定 |
+| --- | --- | --- |
+| THEME_RESOLUTION_MISSING / THEME_RESOLUTION_UNRESOLVED | error | 已加载 Design Skill 但缺统一解析，或仍含未解决状态 |
+| THEME_CATALOG_INVALID | error | 已加载 Skill 缺目录快照，目录/主题条目非法，或空目录未说明原因 |
+| THEME_SWEEP_INVALID / THEME_SWEEP_INCOMPLETE | error | 判定非法、重复、缺理由，或未覆盖目录全集 |
+| THEME_EFFECTIVE_INVALID / THEME_EFFECTIVE_MISSING | error | 有效主题来源、关系或契约锚点非法；命中项既未生效也未明确被覆盖 |
+| THEME_BASIS_UNREAD | error | Theme Index、命中正文、有效主题契约或单条契约依据未精读 |
+| THEME_CONTRACT_MISSING / THEME_CONTRACT_INVALID | error | 有效主题无结构化契约，或契约字段、条件、强度、层级、处理结果非法 |
+| THEME_CONTRACT_NOT_LANDED | error | 应执行契约缺有效页面、区块或 Coding 落点 |
+| THEME_CONTRACT_DEVIATION_UNREASONED | error | 契约未按原方案执行但没有理由 |
+| THEME_LOCKED_CONTRACT_CHANGED | error | locked/required 被改变但无用户确认或明确需求依据 |
+| THEME_FORBIDDEN_PATTERN | error | 页面设计出现主题原文登记的禁止模式 |

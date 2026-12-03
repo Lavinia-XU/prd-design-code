@@ -10,7 +10,7 @@
 
 ## 1. 对话框输出边界
 
-对话框主体输出只到“页面总览表”为止。阻塞性业务理解问题（业务对象、动作、状态等业务模型理解缺失）在页面拆解前已提出并确认（见 SKILL.md Step 1.5），不推迟到页面总览后；页面总览表之后必须先输出设计决策待确认问题并等待用户确认；用户确认后，才生成HTML说明书。页面总览之后的逐页内容不得在对话框展开。
+对话框主体输出只到“页面总览表”为止。阻塞性业务理解问题（业务对象、动作、状态等业务模型理解缺失）在页面拆解前已提出并确认（见 SKILL.md Step 1.5），不推迟到页面总览后；凡第一阶段判断为需要修改的已有页面，必须作为独立行进入页面总览并填写完整导航路径、变更方式、交付方式和本次修改，禁止只在表格外单独提及；页面总览表之后必须先输出设计决策待确认问题并等待用户确认；用户确认后，才生成HTML说明书。页面总览之后的逐页内容不得在对话框展开。
 
 对话框允许输出：
 
@@ -74,8 +74,8 @@
 <从一级菜单到Tab菜单综合展示本次Demo涉及范围，同一菜单只写一次>
 
 ### 4.2 页面总览表
-| 业务模块 | 页面ID | 页面名称 | 页面类型 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
-| -------- | ------ | -------- | -------- | -------- | -------- | -------- | ------------ |
+| 业务模块 | 页面ID | 页面名称 | 页面类型 | 导航路径 | 变更方式 | 交付方式 | 本次修改 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
+| -------- | ------ | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ------------ |
 
 ### 4.3 设计规范补齐清单
 <存在设计规范补齐项时输出（匹配 Product Design 或已读取 Common Design）：设计规范声明为需求已建设对象/页面类型固有、必备、默认存在或成对约束能力、需求未提及但默认纳入的补齐项；默认处理为“纳入”，如不需要请告知；无补齐项时写“无”。只在对话框输出，不写入HTML。>
@@ -107,34 +107,44 @@
 | 核心场景 | 用户要完成的任务 | Demo中对应能力 |
 | -------- | ---------------- | -------------- |
 
-## 3. Demo 页面总览
-### 3.1 导航结构
+## 3. Design Skill 主题设计对账
+### 3.1 Theme Sweep
+<按已加载 Common Design / 匹配 Product Design 的完整主题目录逐项展示 hit / not-hit / ambiguous 判断、理由与原文依据；无主题能力的 Skill 展示原因>
+
+### 3.2 最终有效主题
+<展示 direct / inherit / extend / override 解析结果、最终来源与契约锚点；Product override 时明确被覆盖的 Common Theme>
+
+### 3.3 主题契约与落点
+<展示 contractId、来源主题、约束层级、强度、要求、适用条件、处理结果以及页面/区块/Coding落点；locked 不得在下游重新选型>
+
+## 4. Demo 页面总览
+### 4.1 导航结构
 <从一级菜单到Tab菜单综合展示本次Demo涉及范围，同一菜单只写一次>
 
-### 3.2 页面总览表
-| 业务模块 | 页面ID | 页面名称 | 页面类型 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
-| -------- | ------ | -------- | -------- | -------- | -------- | -------- | ------------ |
+### 4.2 页面总览表
+| 业务模块 | 页面ID | 页面名称 | 页面类型 | 导航路径 | 变更方式 | 交付方式 | 本次修改 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
+| -------- | ------ | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ------------ |
 
-入口方式填写要求：如果页面从导航菜单或Tab进入，写清完整导航路径；如果功能是页面内轻量入口，必须写清所属主页面、触发按钮和打开容器，例如“在策略管理页工具栏点击设置标签，打开表单抽屉”，不要只写“按钮进入”。页面类型必须来自页面类型决策表中的最终类型，并且该名称必须已存在于实际读取的Common Design、匹配Product Design或已验证代码中；页面类型列必须输出 Common Design 中文页面类型名（如概览表格页、表单抽屉），禁止输出模板 ID（如 page-table-overview）；不得自行创造未被依据定义的模板名称。若无匹配模板，统一使用“自定义页面类型”，并注明继承模板和差异原因。关键交互中如包含AI补齐内容，需要标注`基于页面目标闭环补齐`。初步复用方向仅可写`复用已有页面`、`参考已有框架`、`新增页面`或`待详细设计确认`；具体开发方式、组件和实现差异在HTML页面级AI Coding指导中确定。
+导航路径填写完整菜单/Tab 路径。变更方式固定使用 `new-page / modify-existing`，交付方式固定使用 `new-page / modify-existing / data-only`，本次修改用一句话说明实际编码范围。凡需要修改的已有页面，无论是否为主需求页面，都必须作为独立行进入页面总览；禁止在表格外使用“关联页面”“非本次页面范围”“另需修改”等自由文本承载开发范围。入口方式填写要求：如果页面从导航菜单或Tab进入，写清完整导航路径；如果功能是页面内轻量入口，必须写清所属主页面、触发按钮和打开容器，例如“在策略管理页工具栏点击设置标签，打开表单抽屉”，不要只写“按钮进入”。页面类型必须来自页面类型决策表中的最终类型，并且该名称必须已存在于实际读取的Common Design、匹配Product Design或已验证代码中；页面类型列必须输出 Common Design 中文页面类型名（如概览表格页、表单抽屉），禁止输出模板 ID（如 page-table-overview）；不得自行创造未被依据定义的模板名称。若无匹配模板，统一使用“自定义页面类型”，并注明继承模板和差异原因。关键交互中如包含AI补齐内容，需要标注`基于页面目标闭环补齐`。初步复用方向仅可写`复用已有页面`、`参考已有框架`、`新增页面`或`待详细设计确认`；具体开发方式、组件和实现差异在HTML页面级AI Coding指导中确定。
 
-### 3.3 待确认问题
+### 4.3 待确认问题
 以下问题会影响Demo设计和AI Coding准确性，建议优先确认：
 
 | 序号 | 待确认问题 | 影响范围 | 当前默认假设 |
 | ---- | ---------- | -------- | ------------ |
 | 1 | <只填写关键问题；无关键问题时写“暂无关键待确认问题”> | <导航结构/页面容器/用户旅程/业务规则/Coding实现> | <默认假设> |
 
-### 3.4 下一步
+### 4.4 下一步
 请先确认或修正以上待确认问题。确认后，我会生成HTML设计说明书；逐页设计说明、页面级交互规则、页面级Coding指导、Mock数据和总结性AI Coding完整提示词将写入HTML，左侧目录按页面层级展示。
 
 <!-- 用户确认后再输出：
 如果用户确认内容影响导航结构或页面总览，先重新输出：
-### 3.1 更新后导航结构
+### 4.1 更新后导航结构
 <按用户确认后的菜单、Tab和页面层级重新输出>
 
-### 3.2 更新后页面总览表
-| 业务模块 | 页面ID | 页面名称 | 页面类型 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
-| -------- | ------ | -------- | -------- | -------- | -------- | -------- | ------------ |
+### 4.2 更新后页面总览表
+| 业务模块 | 页面ID | 页面名称 | 页面类型 | 导航路径 | 变更方式 | 交付方式 | 本次修改 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
+| -------- | ------ | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ------------ |
 
 ### HTML设计说明书
 - HTML文件：`./.demo/<需求名称>-demo-design-spec.html`，输出目录按输出目录判定规则确定：用户明确指定位置时用指定位置；项目根目录存在可确定的 `.demo/design/{hash}/`（`{hash}` 为真实子目录名）时输出到该目录；其余情况一律输出到项目根目录下的 `.demo/` 文件夹（已存在则直接放入，不存在则主动创建后再放入）。demo-spec JSON 文件与 HTML 同目录同名输出，命名跟随 HTML：`./.demo/<需求名称>-demo-design-spec.json`（与 HTML 只差扩展名，一一配对；禁止固定为 demo-spec.json——不同需求多份说明书并存时固定名会被同名覆盖）。
@@ -158,6 +168,8 @@ HTML设计说明书已生成。请先查看HTML页面内容；如果HTML中有�
 
 页面总览之后，将完整设计说明整理为JSON并调用脚本生成HTML。JSON中不写入`questions`字段；待确认问题只在对话框展示。交互与逻辑规则必须整合进对应页面的`sections`区块说明中，例如工具栏、筛选项、字段展示、可点击操作、状态值、表单选项、校验和边界状态；不再使用独立的页面内关键交互章节或全局交互规则页。表格区块的行内操作必须写入`rowActions`数组（每项含`name`/`trigger`/`feedback`等，与`actions`项同构），与工具栏类操作（`actions`）分开声明；`actions` 项可用 `scope: "toolbar"|"row"` 标注归属，未区分时校验器以区块操作总数启发判定行内操作收纳（超过收纳阈值且未声明 `actionOverflow: true` 或说明/线框含"更多"收纳痕迹会被告警，阈值与收纳规则真值以已读取的 Common Design 表格规范为准；区块/页面可用 `actionColumnLimit` 声明实际阈值）。页面拆出表格/概览/树等区块时，该区域规范依据必须先声明并精读（双轨制 RULE-70，本 Skill 不预置规范路径）：在顶层 `designContext.regionBasisDeclarations`（或页面级同名字段）按区块登记 `{ "region": "table|overview|tree|form|filter|steps|detail|nav", "ref": "<当前实际加载的 Common Design / Product Design 规范文档路径>#<锚点>", "source": "common-design|product-design" }`（ref 从运行时实际加载目录取，识别枚举见注册表 regionReadingContract，wireframe 模板骨架区域不触发）；每条声明的 ref 须在 `designContext.readLedger` 以锚点级 `status=read` 命中（`#*` 整篇已读覆盖任意锚点），声明缺失（REGION_BASIS_UNDECLARED）或未精读命中（REGION_BASIS_UNREAD）均会被告警（详见 04-demo-output-spec.md 11.35 RULE-70）。每个页面对象必须写入`restoreRequirement`字段，描述页面骨架组件，例如标题栏、筛选区、表格、分页、弹窗、抽屉等（骨架组件优先取匹配 Product Design 页面模板或 Component 层已登记的业务封装，未登记时取 Common Design 页面模板推荐组件），不负责罗列全部字段组件；Pattern 层算出的组件结论（如 `component_requirements`）必须写入 `componentContract.patternComponents`，不得遗留在 Pattern 层。每个页面对象必须写入`wireframe`字段，用ASCII线框图表达页面标题栏、内容区、关键元素和底部操作（例外：与其他页面声明共用线框的页面按 4.2.1 不写 `wireframe`，改声明 `wireframeSharedWith` + `wireframeDiff`）；wireframe.ascii 必须严格按所选页面模板（匹配Product Design声明了页面模板时按其模板，否则按Common Design模板）的布局结构绘制出模板必需区域的布局痕迹（标题栏、筛选区、表格、分页、底部操作区等），只允许替换文案并完善内容区中的具体内容，禁止调整模板布局结构、区块顺序、容器形态或新增模板不存在的区域；页面模板来源必须判定并登记：匹配 Product Design 声明该页模板 override 时按 Product Design 页面模板且直接采用其定义的模板 ID 与中文名（`templateContract.templateId` 写 PD 模板 ID、页面 `type` 写 PD 模板中文名、`templateContract.templateBase=product` 并填写 `productTemplateRef` 指向 Product Design 模板文档原文锚点，格式`<文档路径>#<章节/模板条目>`；PD override 模板视为注册表新增模板，不再保留 Common Design 底层 ID），否则按 Common Design 页面模板（`templateBase=common`）；判定与结构依据由主设计者基于模板文档原文精读得出并登记到 `codingGuide.designReferences`，禁止仅凭 Reference Index、摘要或他方转述确定模板结构、必需区域、区域顺序或 footer 契约；禁止用一句话或几个字代替线框图，否则被 RULE-32 阻断；regions 声明的内容性区域在 ascii 中无绘制痕迹时触发 RULE-33 提示；必要时写入`wireframeNote`字段说明容器关系、Tab层级或固定底部栏。底部操作区必须继承已读取Common Design页面模板中的容器规则，`wireframe`与`footerActions`中的对齐方式、按钮顺序和规则来源必须一致，不得无依据左右分置按钮；模板声明 footer 对齐（如弹窗类 right、抽屉/表单类 left）时，ascii 底部按钮必须画在对应一侧（弹窗主次按钮整体靠右、抽屉整体靠左），画偏对侧会被 RULE-60 阻断（error，详见 04-demo-output-spec.md 11.25）；平铺筛选项（非高级搜索）从左到右固定为「时间/日期范围 -> 下拉选择类 -> 搜索框（关键字输入）」，搜索框固定最右、不得画在首位或中间，画反会被 RULE-61 告警（warning，详见 04-demo-output-spec.md 11.26；PRD/Product Design 指定其他顺序时在页面 filterOrderOverride 声明）；筛选区所有筛选组件一律不画前置标签，条件/范围语义并入组件内（选择框条件名进默认选项文案 `[全部账号状态]`、输入框搜索范围进 placeholder 语义 `[搜索用户名/显示名]`、日期时间范围显示默认范围即可 `[最近7天 ~ 今天]`；禁止 `账号状态[全部]` 标签形态，"筛选："仅是行前缀不是组件 label；展示约定真值以已读取 Common Design 筛选区/选择框规范为准，详见 04-demo-output-spec.md 11.39）。树区域（左树表格页等）：树组件**全局操作**统一画在组件标题栏右侧（`│ 组织结构树        [+] [···] │`，多操作收进"更多"图标），禁止在树组件底部绘制操作按钮行；**节点级操作**（新增子组/编辑/删除等）为组件自带效果（单行最右侧"更多"图标收纳），线框图不画，写进树区域内容区描述即可，不构成操作缺失（操作信息承载在内容区描述与操作表）；操作位置真值以已读取 Common Design 树组件规范为准，详见 04-demo-output-spec.md 11.39。按钮顺序、对齐方式与布局细节一律以已读取 Common Design 页面模板及模板注册表为准，本 Skill 不保存按钮顺序细节。若页面属于分层Tabs页标题，wireframe中的Tab必须与页面标题同一行展示，不得单独下沉为内容区Tab。若页面存在多个内容切换Tab，`wireframe`应按每个Tab分别绘制对应内容区块的线框图，不要只输出一个总线框图；如果页面同时存在步骤条等内容切换控件，也按同样方式处理，按每个步骤分别绘制对应内容区块的线框图。生成HTML说明书前必须执行页面类型一致性自检：`pages`里的页面类型、页面名称和页面层级必须与页面总览一致；若用户未明确要求修改，不得擅自更改页面类型、页面结构或页面名称。表单承载页（配置表单页、下钻步骤条配置页的表单步骤、表单弹窗、表单抽屉，或含表单配置区块的页面）的表单布局（对齐方式、排列方式、label与组件关系等）一律以已读取 Common Design 表单规范及模板注册表为准，本 Skill 不保存表单布局细节：表单配置项必须单列（每行一个配置项、label 在左控件在右且水平同一行），且表单布局依据必须锚点级登记到 `codingGuide.designReferences` 并在 `readLedger` 命中 `status=read`；线框违反单列口径（一行多配置项、label 与控件不同行）或依据未登记/未精读会被 RULE-57 告警（warning，详见 04-demo-output-spec.md 11.22，表单单列适用于所有含表单配置的页面，不限于配置类页面）；例外：绑定条件、映射规则等动态表单列表/行内可编辑表格（IxProFormList）本就是“一行一个对象、一行多列”，区块声明 `formList: true`（或页面 `formListBlocks` 登记区块名）即可豁免单列口径，未声明时同行多字段且带行内删除/移除标记也会自动豁免。若页面引用Product Design或已有代码中的功能点实现，页面内容区只简要描述功能点入口、触发效果、展示规则和校验规则，并在页面内`codingGuide.designReferences`和`codingGuide.implementationNotes`中补充关联说明和编码指引。页面内`codingGuide.designReferences`登记本页设计决策的知识来源，每项包含`source`与`ref`：`source`取值`common-design` / `product-design` / `code` / `ai-fill`；`common-design` / `product-design` 的`ref`必须为精确锚点`<文档路径>#<章节/模板条目>`（如"common-design/references/02-template/01-page-types.md#page-table-overview"），且对应文档必须在顶层`designContext.readLedger`中登记为`status: read`；`code` / `ai-fill` 的`ref`为来源标识（如"已验证代码: src/pages/event-analysis/index.vue"、"AI 补齐: 自动补齐筛选项"）。声称引用 Product Design 或 Common Design 的页面必须在此登记对应来源（缺失以 RULE-40 阻断），无来源的设计决策须标记为 `ai-fill`；仅凭索引 / 摘要（`index-only`）的文档不得作为依据，未读引用或仅索引引用以 RULE-43 阻断。若需求没有明确筛选条件，页面JSON中的查询区与筛选区说明也必须写明AI的自动补齐结果，包括补充了哪些字段、采用什么控件以及补齐依据。筛选区必须写明使用一个高级搜索组件还是多个独立组件组合（组件名来源：匹配 Product Design 且其 Component 层已登记该业务封装时以其为准，否则以已读取 Common Design 组件映射表为准；Product Design 已登记的 Component Reference 优先于 Common Design 通用组件）；多个独立组件时，`filterComponent`和`filterComponentDescription`中统一说明各独立组件名称，筛选字段表格不再单独标注iDux组件名称。若筛选项较多或需要组合管理，wireframe 和 sections 中只写“高级搜索框”整体组件，不展开外观，但仍需在高级搜索配置说明和`filterFields`中列出字段和筛选方式。**混合筛选（日期时间范围筛选组件 + 高级搜索组件并存）**：页面或筛选区区块声明 `filterMode: "mixed"` 并在 `filterComponent` 写清两组件并存（如 `日期时间范围筛选 + IxProSearch`）；独立的日期时间范围筛选按独立筛选组件正常说明（组件名、选项范围、默认值）与线框绘制（与高级搜索组件并列），高级搜索组件内部筛选项仍只写筛选方式、不展开组件名与外观，线框禁止把其内部筛选项再平铺（违反仍触发 RULE-46）；混合模式下平铺筛选顺序校验 RULE-61 不适用。表单字段`formFields`必须在组件类型右侧写`iduxComponent`，内容键固定为`rules`（选项/规则：选项枚举、必填、长度与格式校验等）与`tips`（提示信息或联动关系）；表单字段禁止写`options`/`description`，这两个键在表单区不会被渲染，写了会导致HTML“选项/规则”与“提示信息或联动关系”列静默空白（RULE-41阻断）。表单字段的`component`键（组件类型列，控件交互形态大类）通常无需手填——HTML生成器按`iduxComponent`自动推导填充（如IxInput→输入框、IxSelect→下拉），显式填写时以显式值为准；PD业务封装中文名直接按组件名展示，未收录英文组件留空。筛选字段`filterFields`的内容键为`options`（选项范围）与`description`（说明），禁止写`rules`/`tips`；表格字段`tableFields`/`columns`的内容键为`display`（展示形式）与`description`（说明），禁止写`rules`/`tips`/`options`。字段形态键对照见references/01-workflow/04-demo-output-spec.md“字段形态键对照（RULE-41）”。表格字段`tableFields`必须写`iduxComponent`，普通文本/数字可留空，标签、链接按钮、状态徽标、操作按钮等非普通文本必须标注组件名称。当某组件在已读取的 Common Design 组件映射中登记了多种形态时（如 IxTag 的多种标签样式、IxSelect 下拉面板的搜索/新增/树/分组、单选/多选的 radio/卡片等，**具体以 Common Design 为准，本 Skill 不内置形态目录**），表单字段 `formFields`、表格字段 `tableFields`/`columns`（必要时筛选字段 `filterFields`）必须额外写 `iduxComponentForm` 声明本页选用的那一种形态；单形态或普通文本组件留空即可。Common Design / Product Design 表格规范明确登记了列展示顺序、默认显示/隐藏、固定到列首/列尾要求时，tableFields 字段补填列属性三键：`order`（展示顺序，非负数字）、`columnVisible`（`show`\|`hidden`）、`columnFixed`（`left`\|`right`）（如 PD 要求"序号列默认隐藏，多选/序号/等级/名称默认固定到列首"时序号列写 `columnVisible: "hidden"`、各列写 `columnFixed: "left"` 与 `order`）；**仅在已读取规范明确要求时填写**（来源随 RULE-70 表格区域依据链保证），规范未要求的列禁止编造、不写这些键；生成器在表格字段表"组件编号"右侧以独立「列属性」列聚合展示（形如 `顺序 1 · 固定列首`），未声明留空；线框 ascii 表头画默认态，`columnVisible: "hidden"` 的列不画进表头行；取值非法（INVALID_COLUMN_ATTR）或同区块 order 重复（COLUMN_ORDER_CONFLICT）会被 RULE-72 告警。下拉/选择类字段若多形态，应先把该组件在 Common Design 中的形态候选登记到 `formCandidates`（数组），再从中选定 `iduxComponentForm`。形态来源分两层：**命名/枚举真值**取已读取的 Common Design 组件映射 `common-design/references/05-components/idux-component-map.md`（按组件锚点），命中匹配的 Product Design 已登记业务封装时以其为准；**选择依据真值**取 Common Design widget patterns `common-design/references/03-patterns/03-widget-patterns/`（按“目录级索引 `#*` 定位命中控件对应文件 + 精读其判定小节”读取，Product Design 侧 pattern 文档同等可用），依据须锚点级登记到页面 `codingGuide.designReferences` 且在 `designContext.readLedger` 命中 `status: read`。声明了多个候选却未选形态、所选形态不在候选内、缺组件映射依据、缺 widget pattern 选择依据（或依据未精读命中），会被 RULE-54 分别以 `COMPONENT_FORM_MISSING` / `COMPONENT_FORM_UNKNOWN` / `COMPONENT_FORM_SOURCE_UNREAD` / `COMPONENT_FORM_RULE_UNREAD` 告警（均 warning，不阻断），依据未读同时触发 RULE-43 阻断。为防"有编号的形态漏写编号"，读取 Common Design 组件映射后按本页实际用到的组件声明 `componentVariantCoverage`（顶层 `designContext` 或页面级：键=组件名，值=映射表中登记了变体编号的形态名数组，空数组=该组件无编号登记；如 `{"IxTag": ["深色标签"], "IxButton": []}`），校验器对已选形态字段做存在性对账：清单内形态未填编号给 `COMPONENT_VARIANT_COVER_MISSING`、声明无编号却填了给 `COMPONENT_VARIANT_COVER_UNEXPECTED`、结构非法给 `COMPONENT_VARIANT_COVER_INVALID`（均 warning，RULE-73，详见 04-demo-output-spec.md 11.40）；未声明时回退既有判定链启发式。HTML 生成器会把 `iduxComponentForm` 并入既有“iDux组件名称”列展示（形如 `IxTag（深色标签）`），不新增列。需求或规范中明确列出的字段（表格列、表单项、筛选项、详情描述字段、配置项等）必须全部被设计承载：逐项落入对应区块的字段数组（`tableFields`/`formFields`/`filterFields`/`cardFields`/`fields`等），或经设计手法合并承载时在页面 `mergedFields` 登记合并声明（覆盖是**包含关系**而非一一对应——需求配置项不一定一一映射为界面配置项，如国家/地区/省份/城市可合并为"地理位置"级联配置、周期类型/每周几/时间可合并为"执行周期"复合配置；每项写 `into`（合并去向字段名或字段名数组，须真实存在于本页面字段数组）与 `note`（合并手法说明），禁止静默过滤或仅简述）；页面对象应写入`requirementFieldNames`（需求/规范明确要求的字段名数组）、`excludedFields`（字段名到排除原因的映射，语义是"不展示"，与合并承载互斥）与`mergedFields`（字段名到合并声明的映射），未被承载的需求字段会被 RULE-36 阻断（详见 04-demo-output-spec.md 11.37）。带固定选项的下拉/选择类字段（表单下拉、筛选下拉、单选、多选等）必须把需求文档中的选项**逐项完整列出**，禁止用“等/例如/如：/…”只举例（否则Coding会照抄示例漏掉选项）；页面对象应写入`requirementOptionSets`（字段名到完整选项列表的声明，格式见references/01-workflow/04-demo-output-spec.md第11.13节），声明选项未全部落入表单`rules`或筛选`options`单元格会被 RULE-48 阻断，未声明选项集的选择类字段出现截断标记会被 RULE-48 告警。需求源枚举表含分组/层级列时，`requirementOptionSets` 须声明 `dimension`（`group`/`hierarchy`）或 `sourceColumns`（≥2 列自动视为分组），并在选项单元格保留该维度（“组名：选项A/选项B”或“父级 → 子级”），压平为单层列表会被 RULE-48 以 OPTION_DIMENSION_LOST 告警；承载该维度的控件形态不在本处判定，按 RULE-54 依 Common Design widget patterns（`03-patterns/03-widget-patterns/`）判定并锚点级登记依据（见references/01-workflow/04-demo-output-spec.md第11.19节）。详情类页面（详情抽屉/下钻详情页/详情弹窗）顶部概览卡片/对象摘要已展示的字段（如名称、状态、描述等），不得在其下方详情描述列表重复展示（避免同一字段如启用状态在多处重复堆叠）；页面对象应写入`detailSummaryFields`（概览卡片/对象摘要已展示字段名数组，格式见references/01-workflow/04-demo-output-spec.md第11.14节），该字段又在描述列表重复会被 RULE-49 告警，确需有意重复时用`detailDedupExempt`（字段名到原因）声明豁免；历史/日志/操作记录类区块与表格字段不参与去重。概览卡片/对象摘要区块已承载的对象级操作（编辑/重启/删除等）也不得在底部按钮栏（`footerActions`）重复出现，按操作名同义归一比较（编辑/修改、重启/重新启动、删除/移除等），必要时以 `detailActionDedupExempt`（操作名到原因）声明豁免；底部按钮栏只保留页面级动作（关闭/上一个/下一个/取消/确定）（RULE-58）。按钮/可点击操作必须改为表格输出（列固定为操作、触发方式、使用组件、文案或字段、Demo反馈、来源）：没有二次确认的操作直接写明交互行为，涉及二次确认或局部面板（小到不足以单独画线框图）的操作必须写清使用组件与文案/字段；高影响操作（删除、禁用、重启、业务下线、批量处置、未保存离开等，支持 spec 级/页面级 `actionRules` 扩展与豁免）必须写清二次确认文案，否则被 RULE-50 阻断；二次确认提示推荐用 `confirmMessage` 两段式结构分写主/辅信息——`primary`（主信息，触发动作的核心问句，必填，如"确认删除已选的 PE 吗？"）+ `secondary`（辅助信息，后果说明与操作提醒，选填，如"删除后，数据不可恢复，请谨慎操作。"），结构对应 Common Design 提示组件的主辅信息展示契约，具体文案与结构真值以已读取的 CD 提示组件规范为准（本 Skill 不决定文案），声明 confirmMessage 但 primary 为空会被 INVALID_CONFIRM_MESSAGE 阻断，旧写法（text 整句）仍合法；组件与文案禁止 AI 自拟，须优先取自 Product Design、其次 Common Design 的 pattern（Product Design 优先于 Common Design），并在行内 `source`（设计库来源还须给出 `sourceRef` 锚点）登记来源，否则 RULE-50 告警；区块 `actions` 兼容旧的字符串写法。行字段、校验项与示例见references/01-workflow/04-demo-output-spec.md第11.15节。总结性Coding指导写入顶层`codingGuide`，页面级Coding指导写入页面内`codingGuide`。页面层级通过 `pages` 数组平铺全部页面（含弹窗、抽屉）表达；父页面的`children`只写子容器 ID（字符串）用于标注归属，禁止在 children 内嵌完整页面对象（RULE-35 阻断）。每个页面必须写入`navigation`对象，用`primary`、`secondary`、`tertiary`、`tab`分别表示一级导航、二级导航、三级导航和Tab页面；没有对应层级时填空字符串，禁止只用`/`拼接路径。`navigation`表示页面所属菜单或Tab位置，不表示当前功能子页面名称；新增、编辑、详情、弹窗、抽屉等由主页面操作进入的非菜单页面，必须继承所属主页面的`navigation`，不要把“新增xx”“编辑xx”“xx详情”写进导航位置。HTML中的目录开发要求必须写入Coding指导：左侧目录只用于切换页面内容，Coding时不要使用URL hash定位锚点开发目录；该要求属于HTML生成规范，不属于产品Coding实现规范。
 
+已有页面增量修改是完整线框规则的条件式例外：页面对象声明 `changeMode: "modify-existing"` 与 `changeScope` 后，仍须保留所选模板的完整容器骨架、区域顺序和关键操作，但未变区域只在原位置画 `【保留原有页面内容，不修改】`，不展开内部细节；新增区域完整绘制并标 `【本次新增：<名称>】`；修改已有区块时整块绘制并标 `【本次修改：<区块名>】`。HTML 生成器会将同一 `changeScope` 分别展示在“页面内容区块”和“页面级 AI Coding指导”，避免两处边界漂移（RULE-74）。
+
 ### 4.1 脚本调用
 
 ```shell
@@ -172,7 +184,15 @@ python scripts/generate_demo_spec_html.py --input ./.demo/<需求名称>-demo-de
 
 概览区块形态契约（RULE-69）：概览表格页与概览左树表格页的概览区在 Common Design 中定义了多种形态（数字统计型/饼图/折线图/条形图等），概览区块必须声明 `overviewStyle`（形态值取注册表 `overviewVariants.styles` 的 id：stat-number/pie-chart/line-chart/bar-chart，形态枚举以精读 Common Design 模板文档原文为准）与 `overviewMetrics`（指标数组，每项含 name/display/iduxComponent/description；图表形态在此声明维度与图例）；线框图概览区按声明形态绘制可辨识痕迹——统计型画"指标名+数字"统计卡行，图表形态画"图表占位框+形态标注"（如 `[饼图：风险等级分布]`），只画空卡片框会被 OVERVIEW_CHART_STYLE_NOT_DRAWN 告警。详细判定见 04-demo-output-spec.md 11.34。
 
+视觉增强契约（RULE-75）：信息设计完成后，由 AI 根据指标、状态、趋势、流程、进度、证据、关系、前后变化和用户判断目标决定是否增强视觉表达，不要求用户预先提供视觉手法。基础页面默认 `standard`；概览区或丰富型详情可在页面对象声明 `visualDesign`，以 `targets[].sectionId` 精确指向需要增强的区块，整页增强使用 `page`。增强目标须含 `reason`、`informationTraits`、`visualIntent`、`selectedExpression`、`dataMapping`，并在 `codingGuide.visualImplementationRules` 承接实现边界；HTML 将局部视觉方案就近渲染在对应内容区块，不影响其他标准区块。`overviewStyle` / `overviewMetrics` 继续作为基础形态契约，不被视觉增强替代。详细字段、样例和校验见 04-demo-output-spec.md 11.42。
+
+单对象详情概览卡片契约（RULE-76）：所选模板在注册表声明 `detailSummaryCard` 时，必须在对象摘要区块内声明同名对象，映射 `IxCard` 的图标、对象名称标题、辅助信息字段和右侧操作位置；操作内容继续使用区块 `actions`，不在卡片对象中复制。线框必须画出独立卡片及“左侧图标 + 标题首行 + 辅助信息次行 + 右侧操作”，禁止压平成一行“对象摘要：xxx”。该结构是 Common Design 强结构资产，不属于 `visualDesign` 自由增强；日志详情抽屉等注册表未声明该契约的模板默认不触发。详细字段与校验见 04-demo-output-spec.md 11.43。
+
 顶层必须写入`requirementUnderstanding`（status/inputType/tasks/businessObjects/confirmedFacts/designInferences/gaps，完整固定结构见 SKILL.md Step 1.5，含 actors/goals/aiFillItems 等）；每个页面对象必须写入`taskRefs`（关联业务任务ID数组）、`businessObject`（本页承载的核心业务对象）与`pageDecisionPurpose`（本页帮助用户完成的关键判断或决策）；每个内容区块必须写入`informationPurpose`（该区块支撑用户哪项判断）与`decisionPoint`（用户在该区块需要做的决策点或触发的动作分支，无则填空字符串）。校验信息层级是否服务于用户任务时，以页面 taskRefs/businessObject/pageDecisionPurpose 与区块 informationPurpose/decisionPoint 的对应关系为准，而不是只检查字段有没有写全；示例 JSON 仅为字段形态示范，每个页面与每个内容区块都必须带这些字段。
+
+同时必须在顶层写入 `requirementCoverage`，作为需求原文到页面/区块的逐项落位账本。HTML 总览会把它渲染为“需求项落位清单”，后续 Coding Skill 必须先读此清单再读页面开发项。`surfaceType` 固定使用 `new-page / existing-page / existing-tab / existing-section / existing-component / entry-only`；`deliveryMode` 固定使用 `new-page / modify-existing / entry-only / data-only / excluded`。已有页面/Tab/区块/组件必须填写 `existingPageIdentityRef` 或由目标页面直接提供 `existingPageIdentity`，不能只用中文名称判断。`modify-existing / data-only` 条目指向的页面还必须作为独立行出现在 `overview.pageOverview`，该行填写 `navigationPath`、`changeMode=modify-existing`、`deliveryMode` 与 `changeSummary`；表格外的自由文本不能替代总览行。
+
+只要加载 Common Design 或匹配 Product Design，`designContext` 还必须写入统一的 `themeResolution` 与 `themeContracts`。`themeResolution.catalogs` 对每个已加载 Skill 保存完整 Theme Index 快照，`sweep` 对每个目录候选逐项判断，`effectiveThemes` 再解析 direct/inherit/extend/override；Product Theme 覆盖 Common Theme 时，被覆盖项保留在 sweep 并登记 `disposition=overridden` 与 `overriddenBy`。`themeContracts` 按主题原文逐条登记，不得用一条自由文本概括整个主题；Product Theme 声明的 locked 下游契约必须直接落入页面、区块和 Coding 项，不能再被 Template / Pattern / Feature / Component / Copy 改选。HTML 生成顺序固定为“需求概括与场景 -> Design Skill 主题设计对账 -> 页面总览表 -> 需求项落位清单 -> 总览 Coding 指导”，确保页面清单和 Coding 均以前置主题契约为输入。
 
 ```json
 {
@@ -181,9 +201,80 @@ python scripts/generate_demo_spec_html.py --input ./.demo/<需求名称>-demo-de
     "commonDesign": {"skillId": "common-design", "read": true},
     "productDesign": {"matched": true, "skillId": "<product-design-skill-id>", "coverage": [{"capability": "theme", "relation": "extend", "appliesTo": []}]},
     "readLedger": [
+      {"ref": "common-design/<theme-index-path>#<主题目录锚点>", "status": "read"},
+      {"ref": "common-design/<theme-document-path>#<适用场景锚点>", "status": "read"},
+      {"ref": "common-design/<theme-document-path>#<输出契约锚点>", "status": "read"},
+      {"ref": "<product-design theme-index-path>#<主题目录锚点>", "status": "read"},
+      {"ref": "<product-design theme-document-path>#<适用场景锚点>", "status": "read"},
+      {"ref": "<product-design theme-document-path>#<输出契约锚点>", "status": "read"},
       {"ref": "common-design/references/02-template/01-page-types.md#page-table-overview", "status": "read"},
       {"ref": "<product-design 文档路径>#*", "status": "read"},
       {"ref": "product-design/SKILL.md#*", "status": "index-only"}
+    ],
+    "themeResolution": {
+      "status": "resolved",
+      "catalogs": [
+        {
+          "skillId": "common-design",
+          "skillType": "common-design",
+          "indexRef": "common-design/<theme-index-path>#<主题目录锚点>",
+          "themes": [
+            {"themeId": "<common-theme-id>", "name": "<Common主题名称>", "reference": "common-design/<theme-document-path>#<适用场景锚点>"}
+          ]
+        },
+        {
+          "skillId": "<product-design-skill-id>",
+          "skillType": "product-design",
+          "indexRef": "<product-design theme-index-path>#<主题目录锚点>",
+          "themes": [
+            {"themeId": "<product-theme-id>", "name": "<Product主题名称>", "reference": "<product-design theme-document-path>#<适用场景锚点>"}
+          ]
+        }
+      ],
+      "sweep": [
+        {"skillId": "common-design", "themeId": "<common-theme-id>", "decision": "hit", "reason": "<需求命中理由>", "evidenceRef": "common-design/<theme-document-path>#<适用场景锚点>"},
+        {"skillId": "<product-design-skill-id>", "themeId": "<product-theme-id>", "decision": "hit", "reason": "<产品主题命中理由>", "evidenceRef": "<product-design theme-document-path>#<适用场景锚点>"}
+      ],
+      "effectiveThemes": [
+        {"themeId": "<common-theme-id>", "sourceSkillId": "common-design", "sourceType": "common-design", "relation": "direct", "contractRef": "common-design/<theme-document-path>#<输出契约锚点>"},
+        {"themeId": "<product-theme-id>", "sourceSkillId": "<product-design-skill-id>", "sourceType": "product-design", "relation": "extend", "contractRef": "<product-design theme-document-path>#<输出契约锚点>"}
+      ]
+    },
+    "themeContracts": [
+      {
+        "contractId": "THEME-C01",
+        "themeId": "<common-theme-id>",
+        "sourceSkillId": "common-design",
+        "sourceType": "common-design",
+        "sourceRef": "common-design/<theme-document-path>#<输出契约锚点>",
+        "layer": "page-composition",
+        "strength": "required",
+        "requirement": "<Common Theme要求的页面组合或区块>",
+        "condition": "",
+        "conditionResult": "",
+        "disposition": "applied",
+        "landingRefs": ["P001#概览统计区"],
+        "decisionSource": "theme",
+        "reason": "",
+        "prohibitedPatterns": []
+      },
+      {
+        "contractId": "THEME-P01",
+        "themeId": "<product-theme-id>",
+        "sourceSkillId": "<product-design-skill-id>",
+        "sourceType": "product-design",
+        "sourceRef": "<product-design theme-document-path>#<输出契约锚点>",
+        "layer": "component",
+        "strength": "locked",
+        "requirement": "<Product Theme锁定的下游组件方案>",
+        "condition": "",
+        "conditionResult": "",
+        "disposition": "applied",
+        "landingRefs": ["P01-C01"],
+        "decisionSource": "theme",
+        "reason": "",
+        "prohibitedPatterns": []
+      }
     ]
   },
   "requirementUnderstanding": {
@@ -197,10 +288,23 @@ python scripts/generate_demo_spec_html.py --input ./.demo/<需求名称>-demo-de
     "designInferences": ["事件列表应展示风险等级和发现时间以支持处置判断"],
     "gaps": []
   },
+  "requirementCoverage": [
+    {
+      "id": "REQ-01",
+      "requirement": "提供事件列表以支持查看、筛选和处置",
+      "surfaceType": "new-page",
+      "deliveryMode": "new-page",
+      "targetPageId": "P001",
+      "targetSectionId": "",
+      "existingPageIdentityRef": "",
+      "landingRefs": ["P001#event-list"],
+      "reason": "事件分析主任务由独立页面承载"
+    }
+  ],
   "overview": {
     "summary": "本Demo用于展示事件分析、筛选定位、详情查看和处置闭环。",
     "pageOverview": [
-      {"module": "事件分析", "id": "P001", "name": "事件列表", "type": "概览表格页", "containerType": "page", "purpose": "查看和筛选事件", "entry": "菜单进入", "interaction": "查看详情、处置、导出", "designSource": "通用设计Skill", "codingMode": "全新开发"}
+      {"module": "事件分析", "id": "P001", "name": "事件列表", "type": "概览表格页", "containerType": "page", "navigationPath": "数据安全 / 数据防泄密 / 事件分析", "changeMode": "new-page", "deliveryMode": "new-page", "changeSummary": "新增事件列表及筛选处置能力", "purpose": "查看和筛选事件", "entry": "菜单进入", "interaction": "查看详情、处置、导出", "designSource": "通用设计Skill", "codingMode": "全新开发"}
     ]
   },
   "navigation": [
@@ -316,7 +420,7 @@ python scripts/generate_demo_spec_html.py --input ./.demo/<需求名称>-demo-de
 }
 ```
 
-顶层 `designContext` 记录本次任务的设计依据装配结果，供 RULE-43 校验设计依据一致性：`commonDesign` / `productDesign` 记录命中的设计库与 `skillId`（`productDesign.matched` 表示是否匹配到 Product Design）；`productDesign.coverage` 记录该产品对各层能力的关系（`relation`：inherit / extend / override）与适用页面（`appliesTo` 填 templateId，为空表示全部页面；旧 ID 在覆盖判定中自动归一为当前注册表 ID，`appliesTo` 声明后未命中本次任何页面由 RULE-56 以 TEMPLATE_COVERAGE_UNAPPLIED 告警）；`readLedger` 逐锚点记录实际读取状态（每条 `{ "ref": "<文档路径>#<章节/模板条目>", "status": "read|index-only" }`，整篇已读用 `#*`，命中要求文档与锚点同时一致）。页面 `templateContract.templateBase`（common / product）与 `productTemplateRef` 必须与覆盖判定一致：Product Design 声明页面模板 override 的页面必须 `templateBase=product` 且 `productTemplateRef` 非空；声明 extend / override 的任意能力（含模板）还须在适用页面的 `designReferences` 中登记 `source=product-design` 且 `ability` 对应的依据条目。页面 `templateId` 只允许“当前注册表标准模板 ID”或 `custom`：Product Design 在标准模板之外自定义页面模板时，用 `templateId=custom` + `baseTemplateId`（最接近的注册表标准模板 ID）+ `override.enabled=true` + `override.source/reason/affectedRules`，并同步 `templateBase=product` 与非空 `productTemplateRef`；禁止把 Product Design 自定义模板 ID 直接写入 `templateId`（RULE-04 阻断）或把其自定义页面类型名写入页面 `type`（RULE-06 阻断）；`templateSource` / `layoutSource` / 组件来源等模板引用文本一律写当前注册表 ID，出现已废弃旧 ID（如 `page-list-drawer`）由 RULE-56 以 LEGACY_TEMPLATE_ID_REF 告警。代码可用状态写入页面 `codingGuide.pageContext.codeAvailability`（兼容页面级 `codeAvailability` / `templateContract.codeAvailability`），缺省按 `unavailable` 处理。
+顶层 `designContext` 记录本次任务的设计依据装配结果，供 RULE-43 校验设计依据一致性，并由 RULE-80 校验 Theme 发现、来源解析和落位闭环：`commonDesign` / `productDesign` 记录命中的设计库与 `skillId`（`productDesign.matched` 表示是否匹配到 Product Design）；`themeResolution` 保存各 Design Skill 的完整主题目录、逐项扫描与有效主题，`themeContracts` 保存页面组合和下游锁定事项；`productDesign.coverage` 记录该产品对各层能力的关系（`relation`：inherit / extend / override）与适用页面（`appliesTo` 填 templateId，为空表示全部页面；旧 ID 在覆盖判定中自动归一为当前注册表 ID，`appliesTo` 声明后未命中本次任何页面由 RULE-56 以 TEMPLATE_COVERAGE_UNAPPLIED 告警）；`readLedger` 逐锚点记录实际读取状态（每条 `{ "ref": "<文档路径>#<章节/模板条目>", "status": "read|index-only" }`，整篇已读用 `#*`，命中要求文档与锚点同时一致）。页面 `templateContract.templateBase`（common / product）与 `productTemplateRef` 必须与覆盖判定一致：Product Design 声明页面模板 override 的页面必须 `templateBase=product` 且 `productTemplateRef` 非空；声明 extend / override 的任意能力（含模板）还须在适用页面的 `designReferences` 中登记 `source=product-design` 且 `ability` 对应的依据条目。页面 `templateId` 只允许“当前注册表标准模板 ID”或 `custom`：Product Design 在标准模板之外自定义页面模板时，用 `templateId=custom` + `baseTemplateId`（最接近的注册表标准模板 ID）+ `override.enabled=true` + `override.source/reason/affectedRules`，并同步 `templateBase=product` 与非空 `productTemplateRef`；禁止把 Product Design 自定义模板 ID 直接写入 `templateId`（RULE-04 阻断）或把其自定义页面类型名写入页面 `type`（RULE-06 阻断）；`templateSource` / `layoutSource` / 组件来源等模板引用文本一律写当前注册表 ID，出现已废弃旧 ID（如 `page-list-drawer`）由 RULE-56 以 LEGACY_TEMPLATE_ID_REF 告警。代码可用状态写入页面 `codingGuide.pageContext.codeAvailability`（兼容页面级 `codeAvailability` / `templateContract.codeAvailability`），缺省按 `unavailable` 处理。
 
 PRD 点名的每个入口挂载点（包括宿主页面不在本次范围的入口，如"在安全事件页告警列表行内操作加入一条行为白名单规则"）必须写入顶层 `requirementEntryPoints`；范围外宿主另写入顶层 `entryHosts`。声明字段与校验规则见 references/01-workflow/04-demo-output-spec.md 第 11.17 节（RULE-52）。未声明 `requirementEntryPoints` 时 RULE-52 不启用。
 
@@ -332,7 +436,7 @@ PRD 点名的每个入口挂载点（包括宿主页面不在本次范围的入�
   "name": "主机详情",
   "type": "详情抽屉",
   "containerType": "drawer",
-  "detailSummaryFields": ["主机名", "IP"],
+  "detailSummaryFields": ["主机名称", "IP", "所属业务"],
   "tabs": [
     {"tabId": "tab-overview", "name": "概览"},
     {"tabId": "tab-source", "name": "来源与识别依据"},
@@ -347,15 +451,29 @@ PRD 点名的每个入口挂载点（包括宿主页面不在本次范围的入�
     "templateId": "detail-drawer",
     "variants": [
       {"tabId": "tab-overview", "preserveRegions": ["title-bar", "object-summary", "tab-bar", "drawer-footer"],
-       "changedRegions": ["tab-content"], "ascii": "┌────────────────────────────────┐\n│ 标题栏：主机详情          [关闭] │\n├────────────────────────────────┤\n│ 对象摘要：主机A 10.0.0.1          │\n├────────────────────────────────┤\n│ Tab行：概览 | 来源 | 操作记录     │\n├────────────────────────────────┤\n│ 概览内容：                        │\n│ 操作系统  Linux                   │\n│ 所属业务  交易                     │\n├────────────────────────────────┤\n│                    [关闭]  │\n└────────────────────────────────┘"},
+       "changedRegions": ["tab-content"], "ascii": "┌──────────────────────────────────────────────┐\n│ 标题栏：主机详情                       [关闭] │\n├──────────────────────────────────────────────┤\n│ ┌─ 单对象详情概览卡片 ─────────────────────┐ │\n│ │ [图标] 主机名称 主机A        [编辑][更多▼] │ │\n│ │        IP 10.0.0.1  所属业务 交易          │ │\n│ └─────────────────────────────────────────┘ │\n├──────────────────────────────────────────────┤\n│ Tab行：概览 | 来源 | 操作记录                │\n├──────────────────────────────────────────────┤\n│ 概览内容：操作系统 Linux                     │\n├──────────────────────────────────────────────┤\n│                                      [关闭]  │\n└──────────────────────────────────────────────┘"},
       {"tabId": "tab-source", "preserveRegions": ["title-bar", "object-summary", "tab-bar", "drawer-footer"],
-       "changedRegions": ["tab-content"], "ascii": "┌────────────────────────────────┐\n│ 标题栏：主机详情          [关闭] │\n├────────────────────────────────┤\n│ 对象摘要：主机A 10.0.0.1          │\n├────────────────────────────────┤\n│ Tab行：概览 | 来源 | 操作记录     │\n├────────────────────────────────┤\n│ 来源内容：                        │\n│ 来源类型  自动识别                │\n│ 识别规则  资产指纹                 │\n├────────────────────────────────┤\n│                    [关闭]  │\n└────────────────────────────────┘"},
+       "changedRegions": ["tab-content"], "ascii": "┌──────────────────────────────────────────────┐\n│ 标题栏：主机详情                       [关闭] │\n├──────────────────────────────────────────────┤\n│ ┌─ 单对象详情概览卡片 ─────────────────────┐ │\n│ │ [图标] 主机名称 主机A        [编辑][更多▼] │ │\n│ │        IP 10.0.0.1  所属业务 交易          │ │\n│ └─────────────────────────────────────────┘ │\n├──────────────────────────────────────────────┤\n│ Tab行：概览 | 来源 | 操作记录                │\n├──────────────────────────────────────────────┤\n│ 来源内容：来源类型 自动识别；识别规则 资产指纹 │\n├──────────────────────────────────────────────┤\n│                                      [关闭]  │\n└──────────────────────────────────────────────┘"},
       {"tabId": "tab-log", "preserveRegions": ["title-bar", "object-summary", "tab-bar", "drawer-footer"],
-       "changedRegions": ["tab-content"], "ascii": "┌────────────────────────────────┐\n│ 标题栏：主机详情          [关闭] │\n├────────────────────────────────┤\n│ 对象摘要：主机A 10.0.0.1          │\n├────────────────────────────────┤\n│ Tab行：概览 | 来源 | 操作记录     │\n├────────────────────────────────┤\n│ 操作记录内容：                    │\n│ 时间 | 操作人 | 操作内容          │\n│ 08-01 | admin   | 更新配置        │\n├────────────────────────────────┤\n│                    [关闭]  │\n└────────────────────────────────┘"}
+       "changedRegions": ["tab-content"], "ascii": "┌──────────────────────────────────────────────┐\n│ 标题栏：主机详情                       [关闭] │\n├──────────────────────────────────────────────┤\n│ ┌─ 单对象详情概览卡片 ─────────────────────┐ │\n│ │ [图标] 主机名称 主机A        [编辑][更多▼] │ │\n│ │        IP 10.0.0.1  所属业务 交易          │ │\n│ └─────────────────────────────────────────┘ │\n├──────────────────────────────────────────────┤\n│ Tab行：概览 | 来源 | 操作记录                │\n├──────────────────────────────────────────────┤\n│ 操作记录：08-01 | admin | 更新配置            │\n├──────────────────────────────────────────────┤\n│                                      [关闭]  │\n└──────────────────────────────────────────────┘"}
     ]
   },
   "sections": [
-    {"title": "概览", "type": "overview", "tabId": "tab-overview", "fields": ["操作系统", "所属业务"]},
+    {"id": "object-summary", "title": "对象摘要", "type": "object-summary",
+     "detailSummaryCard": {
+       "component": "IxCard",
+       "sourceRef": "common-design/references/02-template/01-page-types.md#21-单对象详情概览卡片",
+       "icon": {"field": "主机类型图标"},
+       "title": {"field": "主机名称"},
+       "supportingFields": ["IP", "所属业务"],
+       "actionPlacement": "right"
+     },
+     "cardFields": [{"name": "主机名称"}, {"name": "IP"}, {"name": "所属业务"}],
+     "actions": [
+       {"name": "编辑", "trigger": "链接文本按钮", "component": "IxButton", "feedback": "打开编辑容器", "source": "requirement"},
+       {"name": "更多", "trigger": "链接文本按钮", "component": "IxDropdown", "feedback": "展开其余对象操作", "source": "common-design", "sourceRef": "common-design/references/02-template/01-page-types.md#21-单对象详情概览卡片"}
+     ]},
+    {"title": "概览", "type": "overview", "tabId": "tab-overview", "fields": ["操作系统", "运行状态"]},
     {"title": "来源与识别依据", "type": "descriptions", "tabId": "tab-source", "fields": ["来源类型", "识别规则"]},
     {"title": "操作记录", "type": "timeline", "tabId": "tab-log", "fields": ["操作人", "操作时间", "操作内容"]}
   ]
@@ -380,6 +498,93 @@ PRD 点名的每个入口挂载点（包括宿主页面不在本次范围的入�
 {"id": "P003", "name": "编辑主机资产", "type": "表单弹窗",
  "wireframeSharedWith": "P002", "wireframeDiff": "标题改为「编辑主机资产」，表单回填既有数据"}
 ```
+
+### 4.2.2 已有页面增量修改声明（RULE-74，条件式）
+
+当本次需求是在真实已有页面、弹窗或抽屉上做局部修改时，页面顶层声明以下字段；新建页面不声明，不受该规则影响：
+
+```json
+{
+  "id": "P006",
+  "name": "编辑策略",
+  "changeMode": "modify-existing",
+  "deliveryMode": "modify-existing",
+  "existingPageIdentity": {
+    "targetPageId": "P006",
+    "evidence": {
+      "navPath": ["策略管理", "策略列表", "编辑策略"],
+      "route": "/policy/list",
+      "title": "编辑策略",
+      "codeRefs": ["src/pages/policy/index.vue#PolicyEditor"],
+      "matchedBy": ["route", "title", "component"],
+      "identitySource": "code"
+    }
+  },
+  "changeScope": {
+    "preserve": ["页面标题栏", "原有筛选与列表区", "原有保存按钮"],
+    "add": ["风险处置配置区"],
+    "modify": ["基础配置区"],
+    "remove": [],
+    "placementNotes": ["风险处置配置区位于基础配置区之后、原有保存按钮之前"]
+  },
+  "wireframe": {
+    "ascii": "┌ 已有策略编辑页 ───────────────────┐\n│ 页面标题栏【保留原有页面内容，不修改】│\n├───────────────────────────────────┤\n│ 【本次修改：基础配置区】            │\n│ 策略名称  [____________]           │\n│ 生效范围  [全部终端 ▼]             │\n├───────────────────────────────────┤\n│ 【本次新增：风险处置配置区】        │\n│ 处置方式  [自动隔离 ▼]             │\n├───────────────────────────────────┤\n│ 原有列表区【保留原有页面内容，不修改】│\n│                           [保存]   │\n└───────────────────────────────────┘"
+  },
+  "codingGuide": {
+    "implementationRules": [
+      "本页为已有页面增量修改，只实现本次新增/修改项；未列入变更范围的结构、字段、交互、样式和数据逻辑保持原样。"
+    ],
+    "acceptanceCriteria": [
+      "保留区域无非需求改动",
+      "风险处置配置区位于基础配置区之后、原有保存按钮之前",
+      "基础配置区与线框整块一致",
+      "原有保存操作继续可用"
+    ]
+  }
+}
+```
+
+约束：`preserve` 必须非空，`add` / `modify` / `remove` 至少一项非空；有新增内容时 `placementNotes` 必须非空。`add` 与 `modify` 中的名称须在线框对应标记中出现。未变区域可分成多个占位行，以位置关系表达新增内容插在何处；不能把所有未变内容合并成一个脱离实际位置的笼统占位。修改已有区块内任一内容时，该区块必须整块重绘，不能只画一个孤立字段。弹窗/抽屉/页面原有的关闭、确定、取消、保存等容器级关键操作即使未修改也必须保留在线框中。
+
+若只增加数据或状态呈现，不改变 UI 结构，使用专门的 data-only 分支：
+
+```json
+{
+  "id": "P002",
+  "name": "操作日志",
+  "changeMode": "modify-existing",
+  "deliveryMode": "data-only",
+  "existingPageIdentity": {
+    "targetPageId": "P002",
+    "evidence": {
+      "navPath": ["系统管理", "操作日志"],
+      "route": "/system/operation-log",
+      "title": "操作日志",
+      "codeRefs": ["src/pages/system/operation-log/index.vue#OperationLog"],
+      "matchedBy": ["route", "title", "component"],
+      "identitySource": "code"
+    }
+  },
+  "changeScope": {
+    "preserve": ["操作日志页面容器", "筛选区", "表格结构", "分页"],
+    "add": [],
+    "modify": [],
+    "remove": [],
+    "dataVariants": ["新增执行中状态日志数据"],
+    "placementNotes": ["继续使用原操作日志表格与状态列，位置及 UI 结构不变"]
+  },
+  "wireframe": {
+    "ascii": "┌ 操作日志页面 ──────────────────┐\n│ 原页面容器、筛选、表格、分页       │\n│ 【保留原有页面内容，不修改】       │\n│ 【数据/状态变体：新增执行中状态日志数据】│\n└────────────────────────────────┘"
+  },
+  "codingGuide": {
+    "implementationRules": [
+      "本页为已有页面数据/状态变体，只更新 Mock 数据、状态枚举、数据映射或已有组件条件分支；UI/结构/布局保持不变。"
+    ]
+  }
+}
+```
+
+data-only 时 `dataVariants`、`preserve`、`placementNotes` 必填，`add/modify/remove` 必须为空；开发项不得出现新建页面、路由、菜单、页面容器、工具栏、筛选、表格、表单、抽屉、弹窗或视觉区块。
 
 ### 4.3 需求入口落位声明（RULE-52）
 

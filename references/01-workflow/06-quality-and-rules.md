@@ -49,6 +49,9 @@
 - 是否已为当前任务标记代码可用状态（verified 已核验 / partial 部分可用 / unavailable 不可用）并写入 Design Context；是否逐页写入 `codingGuide.pageContext.codeAvailability`（缺省时校验器按 `unavailable` 处理）；项目目录存在但未实际读取验证的代码是否未被标记为 `verified`。
 - 页面拆解和导航结构设计后，是否读取Common Design的页面类型模板和组件映射表；如果存在Product Design，是否优先参考Product Design的产品介绍、页面导航结构、页面说明和页面设计规范。
 - 是否对照五层参考框架（Theme / Template / Feature / Pattern / Component）自查命中能力完整性：命中的能力是否已读取对应 Reference，未命中的层是否记录原因，是否存在静默遗漏。
+- Theme 是否按统一强制流程处理：每个已加载 Common Design / 匹配 Product Design 是否都有完整主题目录快照，目录中每个候选主题是否均有 hit/not-hit/ambiguous 判定，命中正文与契约锚点是否已精读，ambiguous 是否已在页面拆解前消解。
+- Common/Product Theme 是否已按 direct/inherit/extend/override 得出 `effectiveThemes`；Product override 是否明确登记被覆盖的 Common Theme，extend 是否保留双方契约；每个有效主题是否至少形成一条 `themeContracts`。
+- 页面总览冻结前，locked / required / 条件命中的 conditional 主题契约是否已落到页面候选、区块或 Coding 项，prohibited 模式是否已排除；Product Theme 锁定的 Template / Pattern / Feature / Component / Copy 是否未被下游重新选型。
 - 设计说明书中声称引用 Design Skill 的决策，是否能在 `codingGuide.designReferences` 中找到对应来源登记；无来源的决策是否明确标记为 AI 补齐；引用页面模板文档的 ref 是否精确到原文锚点（`<文档路径>#<章节/模板条目>`），能否直达原文复核。
 - `common-design` / `product-design` 依据所引用的文档，是否在顶层 `designContext.readLedger` 中登记为 `status: read`（仅登记过索引/摘要的 `index-only` 文档不得作为设计依据）。
 - 是否仅在Product Design、Common Design和已有代码未覆盖时，再基于需求上下文与B端常见模式补齐必要设计。
@@ -87,6 +90,7 @@
 - 左侧目录是否只包含总览和按页面层级组织的页面目录，没有待确认问题、全局交互规则页或独立Coding指导页；页面目录名称是否带页面ID，格式为`页面ID-页面名称`。
 - 点击左侧目录后右侧是否可切换展示对应内容。
 - 第一页是否展示需求概括、导航结构、页面总览表和总结性AI Coding指导。
+- 第一页是否在页面总览表之前展示“Design Skill 主题设计对账”，并依次包含 Theme Sweep、最终有效主题、主题契约及设计/Coding落点；无主题能力的已加载 Skill 是否仍展示空目录原因。
 - 后续页面是否按页面层级结构组织目录，例如总览、父页面、子页面、孙页面。
 - 每个页面是否用一列结构展示页面目标、页面基础信息、页面内容区块、底部操作和页面级AI Coding指导；页面类型是否与页面布局放在一起，而不是作为标题旁标签。
 - HTML字号层级是否清晰：页面标题24号；一级小标题18号；二级小标题和页面内容区块名称16号；三级小标题14号；正文、列表和表格内容12号。
@@ -131,6 +135,7 @@
 - HTML中AI Coding提示词是否可直接复制使用。
 - HTML总览AI Coding指导是否包含组件使用规则，要求严格按照页面区块、表格字段、表单字段和页面模板中标注的组件名称开发。
 - HTML和AI Coding指导是否明确要求左侧目录不要使用URL hash定位锚点开发，应通过组件状态、路由状态或数据驱动选中态切换页面内容。
+- Coding 输入是否按 `themeContracts -> overview.pageOverview -> requirementCoverage -> 目标页面 -> codingGuide.pageItems` 顺序读取；是否没有因说明书较长只读取开发项表格；locked 主题契约是否未在 Coding 阶段重新选型或静默降级。
 
 ### 1.9 代码可用状态与复用表达检查
 
@@ -186,6 +191,10 @@
 - 每个需要区分导航的页面是否填写 navigationType（left-shaped / l-shaped）；无明确依据时是否填写 navigationTypeStatus=assumed、navigationTypeSource、navigationTypeNote。
 - 页面是否填写 templateContract，且 templateId、layout、sections、wireframe、footerActions、componentContract、codingGuide 是否形成闭环；是否存在模板必需区域缺失、wireframe 区块无依据、sections 必需区块未出现在 wireframe。
 - 结构化 wireframe 是否为唯一可信来源；多步骤/多 Tab 页面是否包含主结构图和每一步完整变体图，变体是否保留公共页面外壳。
+- 已有页面增量修改是否声明 `changeMode=modify-existing` 与完整 `changeScope`；线框是否保留真实容器骨架和关键操作，未变区只用统一占位，新增/修改区使用明确标记且处于正确相对位置；修改已有区块局部内容时是否整块重绘。
+- 是否已生成 `requirementCoverage` 并逐项覆盖主需求与后文补充需求；每项是否明确 page/tab/section/component/entry 粒度、交付方式、目标页面与落点；需要开发的已有页面是否全部作为独立行进入页面总览并写清 navigationPath/changeMode/deliveryMode/changeSummary，而非只在表格外说明或误登记为新页面。
+- `changeMode=modify-existing` / `deliveryMode=data-only` 页面是否有 `existingPageIdentity`（或有效引用），其 targetPageId 是否与当前页面一致，route/menu/title/tab/component/codeRefs 是否经过代码对证；定位失败时是否已阻塞而非新建同名页。
+- `deliveryMode=data-only` 是否只声明 dataVariants，add/modify/remove 为空；Coding 是否只改数据、状态、映射或已有条件分支，UI/结构/布局保持不变。
 - footerActions 对齐方式与按钮顺序是否与模板 footer 契约一致；底部操作区按钮是否与 `wireframe.ascii` 中绘制的按钮一致（缺主操作/顺序错阻断、缺次要按钮提示），出现模板外的业务自定义按钮是否已用 `templateContract.override` 声明；不一致时是否有 override 记录。
 - 生成 HTML 前是否运行 validate_demo_spec.py 且 validationStatus=passed；校验失败时是否未生成 HTML、未进入 Implementation Mapping Gate、未输出 Coding Plan。
 
@@ -265,7 +274,14 @@
 | RULE-71 | 表格行内操作收纳检验（条件式，页面含表格区块时启用）：行内操作来源按优先级 rowActions 数组 > actions[].scope=row > 全部 actions 启发判定（未区分 scope 时告警提示显式区分）；行内操作数超过收纳阈值（默认 3，actionColumnLimit 可覆盖）且未声明收纳（actionOverflow=true 或 description/interactionNotes/ascii 含"更多"收纳痕迹）给 ACTION_COLUMN_OVERFLOW（warning）；本 Skill 不内置规范真值数值，阈值仅为通用提醒口径，收纳真值以已读取 CD 表格规范为准（由 RULE-70 保证已精读） | references/01-workflow/04-demo-output-spec.md 11.36 表格行内操作收纳检验（RULE-71）/ references/01-workflow/01-output-templates.md 行内操作契约 | test_action_overflow_warns / test_action_overflow_within_limit_passes / test_action_overflow_declared_passes / test_action_overflow_more_mark_passes / test_action_overflow_row_scope_counts / test_action_overflow_limit_override / test_action_overflow_ambiguous_actions_hint / test_action_overflow_non_table_block_skips |
 | RULE-72 | 表格列属性校验（tableFields 声明 order/columnVisible/columnFixed 时启用）：CD/PD 表格规范明确登记列展示顺序、默认显示/隐藏、固定到列首/列尾要求时字段补填 order（数字）/columnVisible（show\|hidden）/columnFixed（left\|right），表格字段表以独立「列属性」列聚合展示，本 Skill 不内置规则、禁止编造，未要求的列不写；columnVisible 非 show/hidden、columnFixed 非 left/right 或 order 非非负数字给 INVALID_COLUMN_ATTR（warning，非法值等于没登记）；同区块多列声明相同 order 给 COLUMN_ORDER_CONFLICT（warning，顺序登记冲突） | warning | INVALID_COLUMN_ATTR / COLUMN_ORDER_CONFLICT | references/01-workflow/04-demo-output-spec.md 11.38 / 01-output-templates.md 表格字段契约 | test_table_column_attrs_passes, test_table_column_attrs_invalid_warns, test_table_column_attrs_order_conflict_warns, test_table_column_attrs_absent_skips |
 | RULE-73 | 组件编号覆盖对账（条件式，页面或顶层声明 componentVariantCoverage 时启用）：读取 CD/PD 组件映射后按本页用到的组件登记「键=组件名，值=登记了变体编号的形态名数组（空数组=无编号登记）」覆盖声明，校验器对已选形态字段存在性对账：清单内形态未填编号给 COMPONENT_VARIANT_COVER_MISSING（warning，堵住「没查编号→静默遗漏」）；声明无编号却填了给 COMPONENT_VARIANT_COVER_UNEXPECTED（warning）；结构非法给 COMPONENT_VARIANT_COVER_INVALID（warning）；未声明时回退 RULE-54 既有启发式 | warning | COMPONENT_VARIANT_COVER_MISSING / COMPONENT_VARIANT_COVER_UNEXPECTED / COMPONENT_VARIANT_COVER_INVALID | references/01-workflow/04-demo-output-spec.md 11.40 / 01-output-templates.md 组件编号覆盖声明 | test_cover_missing_warns, test_cover_two_part_form_matched, test_declared_without_variant_passes, test_cover_unexpected_warns, test_absent_skips, test_invalid_coverage_warns |
+| RULE-74 | 已有页面增量修改边界（条件式，页面 `changeMode=modify-existing` 时启用）：`changeScope.preserve` 必须非空；普通增量 add/modify/remove 至少一项非空，data-only 分支改为 dataVariants 非空且不要求结构变更项；add 非空时 placementNotes 必填；页面级 implementationRules 必须明确已有页面增量或数据变体边界，线框须包含统一保留标记及对应新增/修改/数据变体标记。容器骨架与关键操作继续由既有模板/footer 规则校验 | 04-demo-output-spec.md 11.41 已有页面增量修改边界闭环 | test_existing_change_boundary_passes / test_existing_change_scope_invalid_fails / test_existing_change_coding_boundary_missing_fails / test_existing_change_wireframe_marker_missing_fails / test_existing_change_item_not_drawn_fails / test_existing_change_placement_missing_fails / test_existing_change_absent_skips |
+| RULE-77 | 需求项落位闭环（声明 requirementUnderstanding 时启用）：每个需求交付项必须登记 surfaceType、deliveryMode、targetPageId、必要的 targetSectionId 和 landingRefs；目标页面必须存在，modify-existing/data-only 必须落到已有页面并作为独立行进入 overview.pageOverview，该行须有 navigationPath、changeMode=modify-existing、匹配的 deliveryMode 与 changeSummary；excluded 必须有理由，已有页面/补充数据语义不得静默登记为 new-page，也不得只在页面总览表外自由文本提及 | 04-demo-output-spec.md 11.44 需求项落位闭环 | test_requirement_coverage_missing_fails / test_requirement_coverage_target_missing_fails / test_requirement_coverage_existing_overview_fields_missing_fails / test_requirement_coverage_existing_overview_fields_pass / test_requirement_coverage_passes |
+| RULE-78 | 既有页面身份契约（页面 changeMode=modify-existing 或 deliveryMode=data-only 时启用）：必须绑定 current page.id，并提供 navPath、route/menu、title/tabs、codeRefs、matchedBy 的可核验身份；引用缺失、目标不一致、证据不足或文件名定位阻断 | 04-demo-output-spec.md 11.45 既有页面身份契约 | test_existing_page_identity_missing_fails / test_existing_page_identity_passes / test_existing_page_identity_target_mismatch_fails |
+| RULE-79 | 数据/状态-only 变更闭环（deliveryMode=data-only 时启用）：preserve/dataVariants/placementNotes 必填，add/modify/remove 必须为空；线框只标保留和数据/状态变体；Coding 只允许 Mock、状态枚举、数据映射、已有条件分支，禁止 new-development 和页面结构开发项 | 04-demo-output-spec.md 11.46 数据/状态-only 变更闭环 | test_data_only_change_passes / test_data_only_requires_variants / test_data_only_structural_item_fails |
+| RULE-75 | 视觉表达推导闭环（条件式，页面或区块声明 `visualDesign` 且目标 `mode=enhanced` 时启用）：视觉增强必须发生在信息设计之后，支持整页或 section 级局部增强；增强目标须说明 reason/informationTraits/visualIntent/selectedExpression/dataMapping，sectionId 必须命中真实区块，页面级 Coding 必须有 visualImplementationRules；已有页面 preserve 区域禁止增强。只校验推导依据与边界，不强制渐变、颜色、阴影或固定视觉模板 | 04-demo-output-spec.md 11.42 视觉表达推导闭环 | test_visual_design_section_passes / test_visual_design_missing_mapping_fails / test_visual_design_unknown_section_fails / test_visual_design_standard_skips / test_visual_design_preserve_conflict_fails |
+| RULE-76 | 单对象详情概览卡片结构还原闭环（条件式，模板注册表声明 `detailSummaryCard` 时启用）：对象摘要区块必须声明结构化卡片契约，组件、来源锚点、图标、对象名称标题、辅助信息和右侧操作位置完整；主线框及每个完整 Tab 变体必须画出独立卡片和两层信息结构，禁止压平成一行摘要；操作超过模板可见上限时须画“更多”。日志详情等未声明契约的模板不触发；复用容器、共用线框、PD override 与已有页面明确 preserve 的卡片按既有规则跳过 | 04-demo-output-spec.md 11.43 单对象详情概览卡片结构还原闭环 | test_detail_summary_card_passes / test_detail_summary_card_contract_missing_fails / test_detail_summary_card_role_missing_fails / test_detail_summary_card_not_drawn_fails / test_detail_summary_card_flattened_fails / test_detail_summary_card_action_position_fails / test_detail_summary_card_variant_missing_fails / test_detail_summary_card_log_detail_skips / test_detail_summary_card_preserved_existing_skips |
 | RULE-69 | 概览区形态还原闭环（条件式，页面命中概览模板或 regions 声明 overview 区域时启用）：CD 概览表格页模板的概览区有多种形态（数字统计型/饼图/折线图/条形图等，登记于注册表 overviewVariants，source 指向 01-page-types.md#page-table-overview），设计必须声明形态并结构化承载指标，禁止把概览区降级为无形态通用区块——概览区块声明 overviewStyle + overviewMetrics（指标含 name/display/iduxComponent/description），线框图概览区绘制形态痕迹（统计卡=指标名+数字对，图表=图形占位框含形态名）；形态值不在注册表枚举 OVERVIEW_STYLE_INVALID（error）、全页无形态声明 OVERVIEW_STYLE_MISSING（warning）、声明图表形态但线框无该形态占位痕迹 OVERVIEW_CHART_STYLE_NOT_DRAWN（warning，三层检索口径同蓝图对账：ascii 命中通过/文本命中告警）、指标缺组件或说明 OVERVIEW_METRIC_COMPONENT_MISSING（warning）；页面 overviewStyleExempt（含 reason）或复用业务容器页跳过；形态枚举/绘图提示/组件映射以注册表快照为准，templateSync 机制对账，历史 JSON 与非概览页不误伤 | references/01-workflow/04-demo-output-spec.md 11.34 概览区形态还原闭环（RULE-69）/ references/02-template-contracts/common-design-template-registry.json overviewVariants / references/01-workflow/01-output-templates.md 概览区块示例 | test_overview_style_stat_passes / test_overview_style_invalid_fails / test_overview_style_missing_warns / test_overview_style_chart_not_drawn_warns / test_overview_style_chart_drawn_passes / test_overview_metric_component_missing_warns / test_overview_style_exempt_skips / test_overview_style_non_overview_page_skips / test_overview_style_region_trigger_enabled |
+| RULE-80 | Design Skill 主题契约闭环（加载 Common Design 或匹配 Product Design 时启用）：每个已加载 Skill 必须登记完整 Theme Index 快照并对目录全集逐项判定 hit/not-hit/ambiguous；命中主题正文与契约锚点须精读，按 direct/inherit/extend/override 解析 effectiveThemes；Product override 明确登记被覆盖 Common Theme，overriddenBy 必须指向生效的 Product override Theme，extend 保留双方契约；每个有效主题至少归一一条 themeContracts，强度仅限 locked/required/conditional/recommended/prohibited，locked/required/条件命中项必须有有效页面、区块或 Coding 落点，prohibited 模式不得出现；locked/required 偏离必须有用户或需求依据；Product Theme 锁定的下游方案不得由 Template/Pattern/Feature/Component/Copy/Coding 重新选型。校验器不硬编码主题名或业务词汇，目录、契约与禁止模式均来自 Design Skill 原文 | references/01-workflow/04-demo-output-spec.md 11.47 Design Skill 主题契约闭环（RULE-80）/ references/01-workflow/00-design-skill-resolver.md Theme 统一解析与下游锁定 | test_theme_resolution_missing_fails / test_theme_sweep_incomplete_fails / test_theme_basis_unread_fails / test_product_theme_override_passes / test_product_theme_override_target_invalid_fails / test_locked_theme_contract_not_landed_fails / test_locked_theme_contract_changed_fails / test_theme_forbidden_pattern_fails |
 
 **override 影响范围**：`templateContract.override.enabled = true` 时，RULE-09/10（必需区域）、RULE-11（区域顺序）、RULE-12（必需组件）、RULE-14（表格语义）对该页自动放宽（校验器跳过对应结构断言），改由 Product Design 的页面模板定义兜底；RULE-20（footer 对齐）与 RULE-37（底部按钮文案/自定义按钮）本就读 override。放宽不代表不校验，仍需在 `templateContract.override.source` 中登记覆盖来源。
 
@@ -280,7 +296,7 @@
 5. 在本登记表同步一条；
 6. 若规则涉及 HTML 展示或门禁，同步更新 `generate_demo_spec_html.py` 与 SKILL.md Quality Gate。
 
-### 1.15 设计闭环自动校验检查（RULE-28 ~ RULE-73）
+### 1.15 设计闭环自动校验检查（RULE-28 ~ RULE-80）
 
 生成 HTML 前必须完成以下设计闭环自检，任一 error 都会阻断 HTML 生成：
 
@@ -313,6 +329,13 @@
 - 页面定位证据闭环（条件式）：定位到的既有页面（out-of-scope 入口宿主、顶层 `pageIdentityRefs` 的复用/相似页面）是否给出身份证据（逐级导航路径 navPath + 路由/菜单标识 + 页面标题 + 命中代码实体 codeRefs + 命中依据 matchedBy）；缺证据或证据不全被 RULE-53 以 HOST_IDENTITY_UNVERIFIED 阻断；`matchedBy` 含文件名/目录名或不含任何强锚点被 HOST_IDENTITY_FILENAME_ONLY 阻断；存在形近/近义候选未记录排除理由以 HOST_IDENTITY_AMBIGUOUS 告警；代码导航路径末级与 PRD 声明路径末级不一致被 HOST_NAVPATH_MISMATCH 阻断。选型建议：定位必须逐级对证 PRD 导航路径（如“安全事件 → 事件详情 → 告警列表”），禁止以文件名/目录名近似匹配（`alert-list` 是告警链、`alarm-list` 才是告警列表），环境无代码时退化为以页面标题/组件导出名 + 侧边栏/Tab 文案对证。
 - 组件形态描述闭环（条件式）：表格/表单字段中，凡在 Common Design 组件映射里登记了多种形态的组件（如 IxTag 标签样式、IxSelect 下拉面板形态、单选/多选的 radio/卡片），是否在声明 `formCandidates` 的同时用 `iduxComponentForm` 写明本页选用形态；声明多候选却未选形态（COMPONENT_FORM_MISSING）或所选形态不在候选内（COMPONENT_FORM_UNKNOWN）以 warning 提示（不阻断）。形态来源两层是否都有精读留痕：命名/枚举取 Common Design 组件映射（缺依据或依据未精读命中 COMPONENT_FORM_SOURCE_UNREAD），选择依据取 Common Design widget patterns `03-patterns/03-widget-patterns/`（目录级索引 `#*` + 命中控件对应文件精读；缺依据或依据未精读命中 COMPONENT_FORM_RULE_UNREAD），两层依据均须锚点级登记到页面 `codingGuide.designReferences` 并在 `readLedger` 命中 `status=read`（`index-only` 不算已读，并由 RULE-43 阻断）。单形态组件零负担；声明样式变体编号 `iduxComponentVariantId`（如 `IxTag_Filled`）须与 `iduxComponentForm` 成对出现，只写编号不写形态名给 COMPONENT_VARIANT_WITHOUT_FORM warning。
 - 组件编号覆盖对账闭环（条件式）：页面或顶层声明 `componentVariantCoverage`（键=组件名，值=映射表中登记了变体编号的形态名数组，空数组=该组件无编号登记）时，对已选形态字段存在性对账——清单内形态未填编号（COMPONENT_VARIANT_COVER_MISSING）、声明无编号却填了编号（COMPONENT_VARIANT_COVER_UNEXPECTED）、结构非法（COMPONENT_VARIANT_COVER_INVALID）均给 warning 告警，堵住"没查编号→静默遗漏"；未声明时回退 RULE-54 既有启发式（RULE-73，见 04-demo-output-spec.md 11.40）。
+- 已有页面增量修改边界闭环（条件式）：页面 `changeMode=modify-existing` 时，是否以 `changeScope` 区分 preserve/add/modify/remove 并写清新增位置；页面内容与 Coding 指导是否都明确只做增量；线框是否保留容器骨架和关键操作，以 `【保留原有页面内容，不修改】`、`【本次新增：…】`、`【本次修改：…】` 明确边界，add/modify 名称是否逐项画入；缺失由 RULE-74 对应 error 阻断。未声明 changeMode 的新建页与历史 JSON 跳过。
+- 需求项落位闭环：requirementCoverage 是否逐项覆盖需求且绑定真实页面/区块；已有页面/补充数据是否未被误建为新页面，并已进入页面总览、写清菜单路径与修改方式，而非游离在表格外（RULE-77）。
+- 既有页面身份闭环：每个 modify-existing/data-only 页面是否先完成代码身份对证并绑定当前 page.id，无法定位时是否停止 Coding（RULE-78）。
+- data-only 边界闭环：是否没有任何结构开发项，线框与 Coding 均明确只增数据/状态变体且 UI/结构/布局保持不变（RULE-79）。
+- 视觉表达推导闭环（条件式）：是否先完成区块信息设计，再由 AI 根据指标/状态/流程/进度/证据/关系等信息特征决定是否增强；增强目标是否精确指向页面或区块，并给出视觉目标、表达方式和真实数据映射；局部增强是否保持其他区块为 standard；Coding 是否通过 visualImplementationRules 承接组件、Token、数据与交互边界；已有页面 preserve 区域是否未被授权改版（RULE-75）。
+- 单对象详情概览卡片结构还原闭环（条件式）：所选模板在注册表声明 `detailSummaryCard` 时，对象摘要区块是否登记 `IxCard` 来源锚点并映射图标、对象名称标题、辅助信息和右侧操作；主线框与每个完整 Tab 变体是否画出标题/辅助信息两层结构和已声明操作；是否避免单行“对象摘要：xxx”降级表达；超过可见操作上限时是否以“更多”收纳（RULE-76）。
+- Design Skill 主题契约闭环（加载 Design Skill 时强制）：Common Design 与匹配 Product Design 是否分别登记完整 Theme Index 快照并逐项扫描；命中主题是否精读正文与契约；是否按 direct/inherit/extend/override 解析有效来源；每个有效主题是否归一 themeContracts；locked/required/条件命中的 conditional 是否有页面、区块或 Coding 落点，prohibited 模式是否未出现；Product Theme 的 locked 下游事项是否未被 Template/Pattern/Feature/Component/Copy/Coding 重选；主题对账是否在页面总览冻结前完成（RULE-80）。
 - 能力发现完整性闭环（条件式）：声明 `designContext.productDesign.coverage` 时，Product Design 声明的每项能力是否在 `capabilitySweep` 显式判定 命中/未命中（漏项或判定非法被 RULE-55 以 ABILITY_NOT_SWEPT 告警）；判定为命中的能力是否附 `evidenceRef` 且锚点级命中 `readLedger` 的 status=read（缺失或未读被 ABILITY_HIT_NOT_READ 告警，均为 warning）。选型建议：读取匹配到的 Product Design 后，对其 coverage 能力逐项做“命中/未命中 + 理由”留痕，命中项必须先精读；控件特征（资产选择/启禁用/数字范围/资产信息等）仅作复核信号，禁止据此静默跳过；能力清单以 Product Design 为准，本 Skill 不预置产品能力表。
 - 模板 ID 一致性与覆盖兜底（条件式）：页面类型更名后，Product Design 的 `coverage`/`capabilitySweep` 或页面模板引用文本是否仍使用旧 ID——旧 ID 在覆盖判定中会被自动归一（`page-list-drawer`→`list-drawer` 等）；声明的 `appliesTo` 未命中本次任何页面（模板类条目按模板口径命中：templateId / 页面类型中文名 / PD 模板名，页面 ID 不作为模板命中依据，RULE-56 TEMPLATE_COVERAGE_UNAPPLIED 告警）；`templateSource`/`layoutSource`/组件来源等模板引用文本出现已废弃旧 ID（RULE-56 LEGACY_TEMPLATE_ID_REF 告警）。选型建议：模板引用一律写当前注册表 ID，历史 JSON 不兼容旧 ID，发现旧 ID 即改为当前 ID，不要依赖归一兜底。
 - PD override 模板直接采用闭环（条件式）：Product Design 声明页面模板 override 时，该 PD 页面模板（coverage 条目登记 `templateId`/`name`）作为注册表新增模板被命中页面直接采用——页面 `templateId` 直接写 PD 模板 ID、`type` 写 PD 模板中文名、`templateBase=product` 且 `productTemplateRef` 非空（仍写 Common Design 模板 ID 即未调用覆盖，RULE-43 TEMPLATE_OVERRIDE_NOT_APPLIED 阻断）；已声明 PD 模板不再触发 RULE-04/RULE-07；PD 模板页骨架/区域/组件契约以 `productTemplateRef` 文档为真值源，该文档须精读（未读 PD_TEMPLATE_BASIS_UNREAD 告警）；未经 coverage 声明的自造模板 ID 仍被 RULE-04 拦截。
@@ -375,6 +398,7 @@
 32. 仅凭 Reference Index、摘要或他方转述确定页面模板结构、覆盖范围、必需区域、区域顺序或 footer 契约，未基于 Product Design / Common Design 模板文档原文精读并登记可定位引用。
 33. 把未实际读取（或未精读所指章节）的 Common Design / Product Design 文档登记为设计依据（`readLedger` 中为 `index-only`、缺失或未锚点级命中），或引用未读文档/同文档未精读章节作为设计依据（RULE-43 阻断）。
 34. 在 `partial` / `unavailable` 状态下，把未核验的产品专有组件名（非 `Ix` 标准组件）、真实导出名、真实文件/组件路径或真实可视化基线页面当作已确认设计结论写入字段表、编码指导或复用映射（RULE-44 阻断）。
+35. 模板注册表已声明单对象详情概览卡片，却只在线框写一行“对象摘要：xxx”，或遗漏左侧图标、对象名称标题、辅助信息层和右侧操作位置；也不得用 `visualDesign` 将该强结构资产改造成其他自由布局。
 
 ## 3. 表达风格要求
 

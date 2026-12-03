@@ -30,6 +30,8 @@
 
 生成HTML页面级AI Coding指导前，复核当前Design Context是否已覆盖当前页面实际需要的设计能力。至少检查：
 
+- Common Design 与匹配 Product Design 的 Theme Index 是否均已完整扫描，`themeResolution.status` 是否为 resolved，命中主题是否已按 direct/inherit/extend/override 解析，所有有效主题是否已形成结构化 `themeContracts`；
+- 当前页面关联的 locked / required / 条件命中的 conditional 主题契约是否已落到页面、区块或 Coding item；Product Theme 锁定的 Template / Pattern / Feature / Component / Copy 是否保持原方案，未被后续层重新选型；
 - 页面结构、内容区块、交互、状态、术语、组件规则和底部操作区布局是否已有实际读取的Common Design或Product Design Reference，或明确来自PRD、用户确认、已验证代码或AI补齐；
 - 是否避免仅因已识别Common Design就默认其全部规则已被使用；每项页面设计内容均可追溯到实际知识来源；
 - 若页面包含底部操作区，是否已读取对应页面类型或容器形态的Common Design页面模板结构，并继承底部操作区位置、按钮顺序和布局规则；
@@ -136,11 +138,39 @@
 
 - `pageContext`：pageId、pageType、route、codeAvailability、visualBaselineRef，说明当前页面的实现前提；
 - `implementationRules`：页面级实现规则列表（如优先复用已验证页面和业务组件）；
+- `visualImplementationRules`：仅页面或区块启用 `visualDesign.mode=enhanced` 时必填，说明增强目标、推荐表达、组件与主题 Token 复用、不得改变的数据/状态/交互契约以及视觉验收；标准模式可省略；
 - `items`：开发项编码指导列表（即 pageItems）；
 - `mockContract`：数据结构与操作后更新方式；
 - `stateContract`：加载、空、异常、无权限等状态；
 - `acceptanceCriteria`：页面级完成条件；
 - `outOfScope`：防止 AI 擅自扩大开发范围。
+
+已有页面增量修改时，页面顶层声明 `changeMode: "modify-existing"` 与 `changeScope`，页面级 Coding 指导必须把它作为实现边界，而不是普通背景信息：
+
+- `implementationRules` 必须包含固定声明：`本页为已有页面增量修改，只实现本次新增/修改项；未列入变更范围的结构、字段、交互、样式和数据逻辑保持原样。`
+- 开发项只覆盖 `changeScope.add`、`changeScope.modify` 和明确声明的 `changeScope.remove`；不得为 `changeScope.preserve` 创建重构、改版或样式统一类开发项。
+- 每个增量开发项的 `prohibitedChanges` 应写明相邻保留区域或不可改对象；页面级 `outOfScope` 汇总未列入本次变更的存量内容。
+- `acceptanceCriteria` 至少覆盖：保留区域无非需求改动；新增内容处于 `placementNotes` 指定位置；修改区块与线框中的整块重绘一致；页面、弹窗或抽屉的原有保存/确定/取消/关闭等关键操作继续可用。
+- Coding 前必须映射到真实已有页面或容器；实现方式以局部增量修改为准，不得因线框未展开存量细节而删除、替换或重建这些内容。
+
+Coding 消费设计说明书时，顺序固定为：先读 `designContext.themeContracts`，确认页面组合、下游 locked 选型、条件项与禁止项；再读 `overview.pageOverview` 核对全部页面（包括已有页面修改行）的菜单路径、变更方式、交付方式和本次修改；再读总览 `requirementCoverage` 核对每个需求项的目标表面和落点；再读目标页面的 `existingPageIdentity`、`deliveryMode`、`changeScope`；最后读 `codingGuide.pageItems`。不得因为说明书较长而只读开发项表格；已有页面修改若只出现在说明性文字、未进入页面总览或没有开发项，必须回流设计说明书，不得自行忽略；开发项与主题契约、需求覆盖、身份或 preserve 边界冲突时同样先回流，不得自行扩大实现范围。locked 主题契约在 Coding 阶段不得更换 Template / Pattern / Feature / Component / Copy，也不得以代码便利为由静默降级；真实代码无法执行时回流设计说明书。
+
+`deliveryMode=data-only` 是已有页面修改的严格子类型：
+
+- 只允许修改 Mock 数据、状态枚举、数据映射或已有组件条件分支；
+- `changeScope.preserve` 是禁止修改清单，UI、页面结构、布局、字段、控件和原有交互保持不变；
+- 禁止新增路由、菜单、页面容器、工具栏、筛选区、表格、表单、抽屉、弹窗、视觉区块，禁止把数据样例需求升级成页面改版；
+- Implementation Mapping Gate 必须以 `existingPageIdentity` 的 route/menu/title/tab/component/codeRefs 定位真实页面。定位不到或证据对不上时结果为“阻塞”，回流设计说明书；禁止新建同名页面绕过身份门禁。
+
+视觉增强 Coding 规则：
+
+- 视觉方案来自信息设计后的 AI 推导，不要求用户预先给出固定手法，也不要求 Coding 机械复制某张参考图；实现必须忠实承接 `visualDesign.targets` 中的视觉目标、表达方式和数据映射。
+- 仅实现 `mode=enhanced` 的目标区块。局部增强时，其他区块继续遵循标准页面模板与组件结构，例如概览表格页只增强概览区，下方筛选、表格和分页不得连带改版。
+- 单对象详情概览卡片不属于视觉增强自由区。模板注册表声明 `detailSummaryCard` 时，Coding 必须按区块契约使用独立 `IxCard`，保持左侧对象图标、中部“对象名称标题 + 辅助信息”两层结构和右侧链接文本操作区；不得因为页面启用 `visualDesign` 而改成统计卡、描述列表或单行摘要。操作内容以同区块 `actions` 为唯一清单，超过模板可见上限时按 Common Design 使用“更多”下拉收纳。
+- 优先复用已验证业务组件，其次使用 Product Design / Common Design / iDux 的卡片、统计、步骤、时间线、进度、折叠、标签、图标和图表等能力组合实现；找不到现成组件时，可用标准组件组合，但不得另起一套不受控的视觉体系。
+- 颜色、渐变、阴影、间距、圆角和状态色使用现有主题 Token 与状态语义。蓝色科技感、轻量渐变等 `visualTone` 是方向，不是强制每个区块都使用渐变；视觉效果必须服务于重点和关系表达。
+- 不得新增没有数据来源的图表、指标、状态或流程节点；不得改变字段语义、计算口径、状态值、操作结果、权限和校验；已有页面 `changeScope.preserve` 禁止改动。
+- 视觉验收至少检查：信息重点是否一眼可辨、流程/阶段/证据关系是否比平铺更易读、状态语义是否一致、局部增强与标准区块是否协调、响应式下卡片/图表/文本是否重叠或溢出。
 
 #### 开发项拆分规则
 
@@ -265,6 +295,7 @@ HTML 经用户确认、且 Implementation Mapping Gate（随 HTML 输出同步�
 Coding Plan必须覆盖：
 
 - 输入来源和已确认范围；
+- 有效主题与本次实现相关的 `themeContracts`，尤其是页面组合、locked 下游选型、条件项和禁止项；
 - 导航路径、路由、菜单、Tab或页面入口；
 - 全新开发页面和参考已有页面；
 - 已验证复用对象与映射结果（已验证 / 全新开发 / 不适用）；
@@ -306,7 +337,7 @@ Coding Plan 必须同时产出"说明书核销清单"，作为 Coding 执行完�
   - 执行桥接（关键动作）：执行宣告与交接说明输出后，必须立即开始执行编码，不得停在宣告处等待用户，不得向用户复询编码范围或开始同意（除非执行定义自身明确要求用户输入）：
     - 命中 `.frieren-design/workflows.json`：直接按该 workflow 定义的步骤与顺序执行编码；workflow 中某步骤指定使用某编码 Skill 时，通过 Skill 查询/加载能力加载该 Skill 并按其指导完成该步骤；全程严格遵循 workflow 顺序，不得跳步、改序、合并或省略；
     - 命中编码类 Skill（声明文档或 Skill 资源来源）：立即通过当前环境的 Skill 查询/加载能力加载该项目编码 Skill（如 load_skill page-codegen），读取其 SKILL.md 与编码说明，并按该编码 Skill 的指导逐页执行编码直至完成（含其定义的说明书核销、视觉检视与还原度验收）；
-  - 交接边界：以 HTML 页面级 AI Coding 指导为实现基线；编码 Skill 决定实现方式与代码细节（框架、目录组织、命名、工具链、复用与新增实现策略），不得改变 HTML 已确认的页面结构、组件映射、复用对象和开发项；
+  - 交接边界：以 HTML 中的主题契约、页面总览、需求项落位清单和页面级 AI Coding 指导为实现基线；编码 Skill 决定实现方式与代码细节（框架、目录组织、命名、工具链、复用与新增实现策略），不得改变 HTML 已确认的页面结构、组件映射、复用对象和开发项，也不得重新选择 Theme 已锁定的 Template / Pattern / Feature / Component / Copy；
   - 回流规则：编码 Skill 发现设计层差异（影响页面容器、布局、表格结构、视觉层级、交互流程或业务规则）时，须回流本 Skill 修正 HTML 并重新获得用户确认后继续；实现层差异由编码 Skill 自行记录处理；
   - 编码照常开始并执行完成：编码执行、说明书核销、视觉检视与还原度验收全部由编码 Skill 在其编码流程内完成，本 Skill 不再自行执行编码与编码结果检验；识别到编码 Skill 不是停止编码的信号；命中多个编码 Skill 时，其调用顺序与分工由编码 Skill 自行编排并共同完成编码，本 Skill 不做选择、排序，也不进入待确认询问用户。
   - 加载失败回退：命中的 `.frieren-design/workflows.json` 无法读取或解析、或命中的编码 Skill 无法通过 Skill 加载能力读取其 SKILL.md（加载/读取失败）时，视为该来源不可用，向用户明示后依次尝试下一优先级的判定来源（workflows.json → claude.md 等声明文档 → 项目内/环境编码类 Skill）；全部来源均不可用时，改由本 Skill 按本章默认编码流程（7.2-7.5）逐页编码并完成，不停止、不挂起；
@@ -321,21 +352,26 @@ Coding Plan 必须同时产出"说明书核销清单"，作为 Coding 执行完�
 ### 7.3 每页开发前确认
 
 1. 当前页面ID、页面名称、页面类型和容器形式；
-2. 当前页面的Design Context依据、AI补齐项和待确认边界；
+2. 当前页面关联的 `themeContracts`、Design Context依据、AI补齐项和待确认边界；locked / required / 条件命中的 conditional 契约是否已有本页落点，prohibited 模式是否已排除；
 3. HTML页面级AI Coding指导表格中的全部开发项、开发方式、复用对象和差异内容；
 4. Implementation Mapping Gate 映射表中当前页面的真实代码对象、实现方式和映射结果；
 5. HTML指定复用对象是否已经过代码环境验证；
-6. 当前页面必须还原的区块、字段、底部操作区位置、按钮顺序、状态、边界和联动规则；
-7. 当前页面的Mock数据范围与前端更新逻辑。
+6. 若 `changeMode=modify-existing`，是否已逐项核对 `changeScope`，确认只改 add/modify/remove，preserve 保持原样，新增位置与线框一致；
+7. 若 `deliveryMode=data-only`，是否确认 add/modify/remove 为空、dataVariants 非空，当前开发项仅涉及数据/状态/映射/已有条件分支，且既有页面身份已定位；
+8. 当前页面必须还原的区块、字段、底部操作区位置、按钮顺序、状态、边界和联动规则；
+9. 当前页面的Mock数据范围与前端更新逻辑。
 
 ### 7.4 每页开发后检查
 
 1. 页面结构、区块顺序和容器形态是否与最新HTML一致；
-2. HTML页面级AI Coding指导表格中的每个开发项、开发方式、复用对象和差异内容是否落实；
-3. 是否将直接引用、组件复用或复用框架擅自改为全新开发；
-4. Mock数据、交互、状态、底部操作区布局和边界场景是否按已确认设计完成；
-5. 是否遗漏HTML说明书中的关键字段、操作、状态或联动规则；
-6. 视觉基线回归：视觉参考页面与视觉基线范围已在 Implementation Mapping Gate 中映射完成，本项为执行期回归核对；对照真实参考页面核对页面容器、标题层级、Tab结构、筛选区、工具栏、表格容器、字段展示、状态组件、操作列、按钮位置与顺序、间距边界和空状态、高风险确认链路；未完成视觉回归不得宣称该页完成。
+2. 当前页面关联的主题契约是否逐条落实，locked 下游选型是否保持不变，禁止模式是否未出现；
+3. HTML页面级AI Coding指导表格中的每个开发项、开发方式、复用对象和差异内容是否落实；
+4. 是否将直接引用、组件复用或复用框架擅自改为全新开发；
+5. Mock数据、交互、状态、底部操作区布局和边界场景是否按已确认设计完成；
+6. 是否遗漏HTML说明书中的关键字段、操作、状态或联动规则；
+7. 若 `changeMode=modify-existing`，是否对照修改前页面确认 preserve 区域无结构、字段、交互、样式或数据逻辑变化，原有关键操作仍正常；
+8. 若 `deliveryMode=data-only`，是否只出现声明的数据/状态变体，页面 DOM 结构、布局、字段、控件和原有交互均无需求外变化；
+9. 视觉基线回归：视觉参考页面与视觉基线范围已在 Implementation Mapping Gate 中映射完成，本项为执行期回归核对；对照真实参考页面核对页面容器、标题层级、Tab结构、筛选区、工具栏、表格容器、字段展示、状态组件、操作列、按钮位置与顺序、间距边界和空状态、高风险确认链路；未完成视觉回归不得宣称该页完成。
 
 每完成一个页面，向用户说明已完成的页面和下一开发页面；全部完成后，告知Demo已开发完毕并邀请用户提出调整。
 
