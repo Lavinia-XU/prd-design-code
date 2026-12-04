@@ -107,42 +107,32 @@
 | 核心场景 | 用户要完成的任务 | Demo中对应能力 |
 | -------- | ---------------- | -------------- |
 
-## 3. Design Skill 主题设计对账
-### 3.1 Theme Sweep
-<按已加载 Common Design / 匹配 Product Design 的完整主题目录逐项展示 hit / not-hit / ambiguous 判断、理由与原文依据；无主题能力的 Skill 展示原因>
-
-### 3.2 最终有效主题
-<展示 direct / inherit / extend / override 解析结果、最终来源与契约锚点；Product override 时明确被覆盖的 Common Theme>
-
-### 3.3 主题契约与落点
-<展示 contractId、来源主题、约束层级、强度、要求、适用条件、处理结果以及页面/区块/Coding落点；locked 不得在下游重新选型>
-
-## 4. Demo 页面总览
-### 4.1 导航结构
+## 3. Demo 页面总览
+### 3.1 导航结构
 <从一级菜单到Tab菜单综合展示本次Demo涉及范围，同一菜单只写一次>
 
-### 4.2 页面总览表
+### 3.2 页面总览表
 | 业务模块 | 页面ID | 页面名称 | 页面类型 | 导航路径 | 变更方式 | 交付方式 | 本次修改 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
 | -------- | ------ | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ------------ |
 
 导航路径填写完整菜单/Tab 路径。变更方式固定使用 `new-page / modify-existing`，交付方式固定使用 `new-page / modify-existing / data-only`，本次修改用一句话说明实际编码范围。凡需要修改的已有页面，无论是否为主需求页面，都必须作为独立行进入页面总览；禁止在表格外使用“关联页面”“非本次页面范围”“另需修改”等自由文本承载开发范围。入口方式填写要求：如果页面从导航菜单或Tab进入，写清完整导航路径；如果功能是页面内轻量入口，必须写清所属主页面、触发按钮和打开容器，例如“在策略管理页工具栏点击设置标签，打开表单抽屉”，不要只写“按钮进入”。页面类型必须来自页面类型决策表中的最终类型，并且该名称必须已存在于实际读取的Common Design、匹配Product Design或已验证代码中；页面类型列必须输出 Common Design 中文页面类型名（如概览表格页、表单抽屉），禁止输出模板 ID（如 page-table-overview）；不得自行创造未被依据定义的模板名称。若无匹配模板，统一使用“自定义页面类型”，并注明继承模板和差异原因。关键交互中如包含AI补齐内容，需要标注`基于页面目标闭环补齐`。初步复用方向仅可写`复用已有页面`、`参考已有框架`、`新增页面`或`待详细设计确认`；具体开发方式、组件和实现差异在HTML页面级AI Coding指导中确定。
 
-### 4.3 待确认问题
+### 3.3 待确认问题
 以下问题会影响Demo设计和AI Coding准确性，建议优先确认：
 
 | 序号 | 待确认问题 | 影响范围 | 当前默认假设 |
 | ---- | ---------- | -------- | ------------ |
 | 1 | <只填写关键问题；无关键问题时写“暂无关键待确认问题”> | <导航结构/页面容器/用户旅程/业务规则/Coding实现> | <默认假设> |
 
-### 4.4 下一步
+### 3.4 下一步
 请先确认或修正以上待确认问题。确认后，我会生成HTML设计说明书；逐页设计说明、页面级交互规则、页面级Coding指导、Mock数据和总结性AI Coding完整提示词将写入HTML，左侧目录按页面层级展示。
 
 <!-- 用户确认后再输出：
 如果用户确认内容影响导航结构或页面总览，先重新输出：
-### 4.1 更新后导航结构
+### 3.1 更新后导航结构
 <按用户确认后的菜单、Tab和页面层级重新输出>
 
-### 4.2 更新后页面总览表
+### 3.2 更新后页面总览表
 | 业务模块 | 页面ID | 页面名称 | 页面类型 | 导航路径 | 变更方式 | 交付方式 | 本次修改 | 页面用途 | 入口方式 | 关键交互 | 初步复用方向 |
 | -------- | ------ | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | -------- | ------------ |
 
@@ -192,7 +182,7 @@ python scripts/generate_demo_spec_html.py --input ./.demo/<需求名称>-demo-de
 
 同时必须在顶层写入 `requirementCoverage`，作为需求原文到页面/区块的逐项落位账本。HTML 总览会把它渲染为“需求项落位清单”，后续 Coding Skill 必须先读此清单再读页面开发项。`surfaceType` 固定使用 `new-page / existing-page / existing-tab / existing-section / existing-component / entry-only`；`deliveryMode` 固定使用 `new-page / modify-existing / entry-only / data-only / excluded`。已有页面/Tab/区块/组件必须填写 `existingPageIdentityRef` 或由目标页面直接提供 `existingPageIdentity`，不能只用中文名称判断。`modify-existing / data-only` 条目指向的页面还必须作为独立行出现在 `overview.pageOverview`，该行填写 `navigationPath`、`changeMode=modify-existing`、`deliveryMode` 与 `changeSummary`；表格外的自由文本不能替代总览行。
 
-只要加载 Common Design 或匹配 Product Design，`designContext` 还必须写入统一的 `themeResolution` 与 `themeContracts`。`themeResolution.catalogs` 对每个已加载 Skill 保存完整 Theme Index 快照，`sweep` 对每个目录候选逐项判断，`effectiveThemes` 再解析 direct/inherit/extend/override；Product Theme 覆盖 Common Theme 时，被覆盖项保留在 sweep 并登记 `disposition=overridden` 与 `overriddenBy`。`themeContracts` 按主题原文逐条登记，不得用一条自由文本概括整个主题；Product Theme 声明的 locked 下游契约必须直接落入页面、区块和 Coding 项，不能再被 Template / Pattern / Feature / Component / Copy 改选。HTML 生成顺序固定为“需求概括与场景 -> Design Skill 主题设计对账 -> 页面总览表 -> 需求项落位清单 -> 总览 Coding 指导”，确保页面清单和 Coding 均以前置主题契约为输入。
+只要加载 Common Design 或匹配 Product Design，`designContext` 还必须写入统一的 `themeResolution` 与 `themeContracts`。`themeResolution.catalogs` 对每个已加载 Skill 保存完整 Theme Index 快照，`sweep` 对每个目录候选逐项判断，`effectiveThemes` 再解析 direct/inherit/extend/override；Product Theme 覆盖 Common Theme 时，被覆盖项保留在 sweep 并登记 `disposition=overridden` 与 `overriddenBy`。`themeContracts` 按主题原文逐条登记，不得用一条自由文本概括整个主题；Product Theme 声明的 locked 下游契约必须直接落入页面、区块和 Coding 项，不能再被 Template / Pattern / Feature / Component / Copy 改选。主题解析结果和契约仅保留在 JSON 的 `designContext` 中，供 Coding 和机器校验读取，不在开发者版 HTML 中单独展示。HTML 生成顺序固定为“需求概括与场景 -> 页面总览表 -> 需求项落位清单 -> 总览 Coding 指导”。
 
 ```json
 {

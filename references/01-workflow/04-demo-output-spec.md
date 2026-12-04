@@ -1982,7 +1982,7 @@ Product Design 已登记降级：当某组件令牌已被页面的 Product Desig
 
 **Design Skill 配合边界**：Common Design / Product Design 无需强制新增固定 JSON 才能被本规则使用；只要 Theme Index、主题正文、Coverage 与契约章节可定位，prd-design-code 即从已精读原文归一。若 Design Skill 已提供稳定主题 ID、结构化输出契约、`prescribed_downstream_contracts`、`locked` 或 `unresolved_items`，必须优先原样承接，不能退化为 AI 自由总结。缺少结构化输出会增加歧义，但不构成跳过 Theme 的理由。
 
-**HTML 展示与 Coding 读取顺序**：总览页在“页面总览表”之前固定展示“Design Skill 主题设计对账”，依次包含 Theme Sweep、最终有效主题、主题契约与设计/Coding落点。Coding Skill 的读取顺序固定为：`designContext.themeContracts` -> `overview.pageOverview` -> `requirementCoverage` -> 目标页面及 `codingGuide.pageItems`。locked 契约在 Coding 阶段不得重新选择或静默降级；真实代码无法承接时回流设计说明书。
+**主题数据与 Coding 读取顺序**：主题解析过程和契约只保留在 JSON 的 `designContext` 中，不在开发者版 HTML 中单独展示。Coding Skill 的读取顺序固定为：`designContext.themeContracts` -> `overview.pageOverview` -> `requirementCoverage` -> 目标页面及 `codingGuide.pageItems`。locked 契约在 Coding 阶段不得重新选择或静默降级；真实代码无法承接时回流设计说明书。
 
 **校验表**：
 

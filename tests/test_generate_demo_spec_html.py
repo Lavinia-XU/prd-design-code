@@ -3,7 +3,7 @@ import unittest
 from scripts.generate_demo_spec_html import render_overview
 
 
-class TestThemeResolutionRendering(unittest.TestCase):
+class TestOverviewRendering(unittest.TestCase):
     def _data(self):
         return {
             "title": "主题渲染测试",
@@ -27,14 +27,14 @@ class TestThemeResolutionRendering(unittest.TestCase):
             "codingGuide": {},
         }
 
-    def test_theme_resolution_precedes_page_overview(self):
+    def test_theme_resolution_is_not_rendered_in_developer_spec(self):
         html = render_overview(self._data())
-        self.assertLess(html.index("Design Skill 主题设计对账"), html.index("页面总览表"))
+        self.assertNotIn("Design Skill 主题设计对账", html)
+        self.assertNotIn("当前设计库未提供主题层", html)
 
-    def test_no_theme_capability_reason_is_rendered(self):
+    def test_page_overview_remains_rendered(self):
         html = render_overview(self._data())
-        self.assertIn("当前设计库未提供主题层", html)
-        self.assertIn("无 Theme 能力", html)
+        self.assertIn("页面总览表", html)
 
 
 if __name__ == "__main__":

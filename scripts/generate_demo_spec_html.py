@@ -589,121 +589,6 @@ def markdown_requirement_coverage(data):
     )
 
 
-def _theme_design_context(data):
-    context = data.get("designContext")
-    context = context if isinstance(context, dict) else {}
-    resolution = context.get("themeResolution")
-    resolution = resolution if isinstance(resolution, dict) else {}
-    contracts = context.get("themeContracts")
-    contracts = contracts if isinstance(contracts, list) else []
-    return resolution, contracts
-
-
-def _theme_display_rows(data):
-    resolution, contracts = _theme_design_context(data)
-    catalog_types = {}
-    empty_catalog_rows = []
-    for catalog in resolution.get("catalogs") or []:
-        if isinstance(catalog, dict):
-            skill_id = str(catalog.get("skillId") or "")
-            skill_type = str(catalog.get("skillType") or "")
-            catalog_types[skill_id] = skill_type
-            themes = catalog.get("themes") if isinstance(catalog.get("themes"), list) else []
-            if not themes:
-                empty_catalog_rows.append({
-                    "source": f"{skill_id} ({skill_type})".strip(),
-                    "themeId": "-",
-                    "decision": "not-applicable",
-                    "reason": catalog.get("noThemeCapabilityReason", ""),
-                    "evidenceRef": catalog.get("indexRef", ""),
-                    "resolution": "无 Theme 能力",
-                })
-    sweep_rows = list(empty_catalog_rows)
-    for item in resolution.get("sweep") or []:
-        if not isinstance(item, dict):
-            continue
-        skill_id = str(item.get("skillId") or "")
-        sweep_rows.append({
-            "source": f"{skill_id} ({catalog_types.get(skill_id, '')})".strip(),
-            "themeId": item.get("themeId", ""),
-            "decision": item.get("decision", ""),
-            "reason": item.get("reason", ""),
-            "evidenceRef": item.get("evidenceRef", ""),
-            "resolution": (f"overridden by {item.get('overriddenBy')}"
-                           if item.get("disposition") == "overridden" else item.get("disposition", "")),
-        })
-    effective_rows = []
-    for item in resolution.get("effectiveThemes") or []:
-        if not isinstance(item, dict):
-            continue
-        effective_rows.append({
-            "source": f"{item.get('sourceSkillId', '')} ({item.get('sourceType', '')})",
-            "themeId": item.get("themeId", ""),
-            "relation": item.get("relation", ""),
-            "contractRef": item.get("contractRef", ""),
-        })
-    contract_rows = []
-    for item in contracts:
-        if not isinstance(item, dict):
-            continue
-        condition = str(item.get("condition") or "")
-        if item.get("conditionResult"):
-            condition = f"{condition} -> {item.get('conditionResult')}" if condition else str(item.get("conditionResult"))
-        contract_rows.append({
-            "contractId": item.get("contractId", ""),
-            "source": f"{item.get('sourceSkillId', '')} / {item.get('themeId', '')}",
-            "layer": item.get("layer", ""),
-            "strength": item.get("strength", ""),
-            "requirement": item.get("requirement", ""),
-            "condition": condition,
-            "disposition": item.get("disposition", ""),
-            "landingRefs": "；".join(str(value) for value in (item.get("landingRefs") or [])),
-            "reason": item.get("reason", ""),
-            "sourceRef": item.get("sourceRef", ""),
-        })
-    return resolution, sweep_rows, effective_rows, contract_rows
-
-
-THEME_SWEEP_COLUMNS = [
-    ("source", "Design Skill"), ("themeId", "主题"), ("decision", "命中判断"),
-    ("reason", "判断理由"), ("resolution", "来源解析"), ("evidenceRef", "主题依据"),
-]
-THEME_EFFECTIVE_COLUMNS = [
-    ("source", "最终来源"), ("themeId", "有效主题"), ("relation", "关系"), ("contractRef", "契约依据"),
-]
-THEME_CONTRACT_COLUMNS = [
-    ("contractId", "契约ID"), ("source", "来源主题"), ("layer", "约束层级"),
-    ("strength", "强度"), ("requirement", "主题要求"), ("condition", "适用条件"),
-    ("disposition", "处理结果"), ("landingRefs", "设计/Coding落点"),
-    ("reason", "调整或排除原因"), ("sourceRef", "原文依据"),
-]
-
-
-def render_theme_resolution(data):
-    resolution, sweep_rows, effective_rows, contract_rows = _theme_display_rows(data)
-    if not resolution:
-        return ""
-    return f'''<div class="card"><h2>Design Skill 主题设计对账</h2>
-      <p class="muted">先按已加载的 Common Design / Product Design 主题目录逐项判断，再按 inherit / extend / override 得出有效主题。locked / required / conditional / prohibited 契约是页面设计和 Coding 的强制输入。</p>
-      <h3>主题扫描</h3>{table_html(sweep_rows, THEME_SWEEP_COLUMNS)}
-      <h3>最终有效主题</h3>{table_html(effective_rows, THEME_EFFECTIVE_COLUMNS)}
-      <h3>主题契约与落点</h3>{table_html(contract_rows, THEME_CONTRACT_COLUMNS)}
-      </div>'''
-
-
-def markdown_theme_resolution(data):
-    resolution, sweep_rows, effective_rows, contract_rows = _theme_display_rows(data)
-    if not resolution:
-        return ""
-    return "\n\n".join([
-        "### Design Skill 主题设计对账",
-        "主题契约是页面总览、逐页设计和 Coding 的上游约束；`locked` 事项不得在下游重新选型。",
-        "#### 主题扫描\n\n" + markdown_table(sweep_rows, THEME_SWEEP_COLUMNS),
-        "#### 最终有效主题\n\n" + markdown_table(effective_rows, THEME_EFFECTIVE_COLUMNS),
-        "#### 主题契约与落点\n\n" + markdown_table(contract_rows, THEME_CONTRACT_COLUMNS),
-    ])
-
-
 def _existing_page_identity(page):
     identity = page.get("existingPageIdentity")
     if isinstance(identity, dict):
@@ -840,9 +725,8 @@ def markdown_page(page, inherited_nav=None):
 def render_markdown_source(data, pages):
     overview = data.get("overview", {})
     page_cols = [("module", "业务模块"), ("id", "页面ID"), ("name", "页面名称"), ("type", "页面类型"), ("navigationPath", "导航路径"), ("changeMode", "变更方式"), ("deliveryMode", "交付方式"), ("changeSummary", "本次修改"), ("purpose", "页面用途"), ("entry", "入口方式"), ("interaction", "关键交互"), ("designSource", "设计来源"), ("codingMode", "编码方式")]
-    theme_md = markdown_theme_resolution(data)
     coverage_md = markdown_requirement_coverage(data)
-    sections = [("overview", f"# {data.get('title', '需求设计说明书')}\n\n## 概览\n\n### 需求概括\n{overview.get('summary', '')}\n\n{theme_md}\n\n### 页面总览表\n{markdown_table(overview.get('pageOverview', []), page_cols)}\n\n{coverage_md}\n\n{markdown_coding_guide(data.get('codingGuide', {}), mode='overview')}")]
+    sections = [("overview", f"# {data.get('title', '需求设计说明书')}\n\n## 概览\n\n### 需求概括\n{overview.get('summary', '')}\n\n### 页面总览表\n{markdown_table(overview.get('pageOverview', []), page_cols)}\n\n{coverage_md}\n\n{markdown_coding_guide(data.get('codingGuide', {}), mode='overview')}")]
     for page, inherited_nav in pages:
         base = "page-" + slug(page.get("id", ""))
         sections.append((base, markdown_page(page, inherited_nav)))
@@ -910,7 +794,6 @@ def render_overview(data):
       <h1>{esc(data.get('title', '需求设计说明书'))}</h1>
       <div class="card"><h2>需求概括</h2><p>{esc(overview.get('summary', ''))}</p></div>
       <div class="card"><h2>导航结构</h2>{render_tree(data.get('navigation', []))}</div>
-      {render_theme_resolution(data)}
       <div class="card"><h2>页面总览表</h2>{table_html(overview.get('pageOverview', []), page_cols)}</div>
       {render_requirement_coverage(data)}
       {render_entry_points(data)}

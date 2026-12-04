@@ -257,7 +257,7 @@ metadata:
 
 - 用户确认待确认问题后，先判断确认结果是否影响Step 4的导航和页面总览；若影响，必须重新输出更新版导航结构和页面总览表。
 - 页面集合冻结与逐项展开：以 Step 4 用户已确认的页面总览表为**唯一基准清单**——`overview.pageOverview` 必须与基准清单一致（原样复制页面 ID、名称、类型、容器类型、导航路径、变更方式、交付方式和本次修改摘要），`pages` 必须与基准清单**逐项一一对应**展开，展开时不得弱化基准清单所列的筛选、判定、操作与状态。已有页面行必须展开为 `changeMode=modify-existing` 的页面对象，并由 `requirementCoverage` 指向其页面/区块/开发项落点。禁止根据需求重新推导页面集合，禁止遗漏、合并或弱化基准清单中的任何页面/弹窗/抽屉/功能。若确实需要新增或删除页面，必须回到 Step 4 重新输出更新版总览并重新取得用户确认，禁止在生成说明书时静默改动页面集合。基准清单与最终 `pages` / `overview.pageOverview` 不一致会被校验器以 RULE-03 / RULE-28 阻断；已有页面交付项缺少总览定位信息时由 RULE-77 阻断。
-- HTML 总览必须在页面总览前展示“Design Skill 主题设计对账”，依次呈现 Theme Sweep、最终有效主题以及主题契约与设计/Coding落点。demo-spec.json 必须保留 `designContext.themeResolution` 与 `designContext.themeContracts`，不能只在对话框说明主题已读取；后续 Coding 先读主题契约，再读页面总览、requirementCoverage 和逐页开发项。
+- `demo-spec.json` 必须保留 `designContext.themeResolution` 与 `designContext.themeContracts`，供机器校验和后续 Coding 读取；主题解析过程不在开发者版 HTML 中单独展示。后续 Coding 先读主题契约，再读页面总览、requirementCoverage 和逐页开发项。
 - 生成HTML详细设计前，重新检查当前Design Context是否覆盖本阶段实际需要的设计能力，包括页面类型、表格、表单、交互、状态、文案术语、组件映射以及产品级业务组件和复用规则。
 - 若页面总览确定后出现新的设计能力，通过Design Skill Resolver按需补充对应Common Design / Product Design Reference；禁止默认认为Step 2读取的Design Context已经覆盖详细设计阶段全部知识。
 - HTML中的每项页面结构、内容区块、交互规则、状态规则、术语、组件选择和底部操作区布局，都必须可追溯到已读取的Common Design / Product Design Reference、PRD、用户确认、已验证代码或明确标记的AI补齐；不得仅因已识别Common Design就默认其所有规则已被使用。
